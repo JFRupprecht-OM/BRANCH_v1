@@ -416,8 +416,6 @@ models.
 | `notebooks/` | Active tutorials |
 | `tests/` | Executable scientific and interface contracts |
 | `docs/` | Active operator and implementation guidance |
-| `Development_Method_Revtex/` | Draft manuscript source |
-| `reference/` | Immutable legacy and validation material; never a runtime dependency |
 | `data/` | Local, Git-ignored inputs, models, and outputs |
 
 ## Testing and reproducibility
@@ -460,9 +458,6 @@ once the preprint is posted.
 }
 ```
 
-The bibliographic core comes from
-[`Development_Method_Revtex/main.tex`](Development_Method_Revtex/main.tex).
-
 ## API
 
 The public API is the four package facades shown under [Python](#python). The
@@ -492,6 +487,5 @@ Pull requests are not accepted.
 
 BRANCH uses the [MIT License](LICENSE).
 
-The vendored [u-track code](reference/call_utrack/u-track-master/LICENSE) is
-GPL-3.0 and the [BranchTrack copy](reference/branchtrack-copy/LICENSE) is MIT,
-under their own license files.
+The u-track code distributed in the TRACK data bundle on Zenodo is GPL-3.0,
+under its own license file.
