@@ -80,15 +80,7 @@ The canonical BUD row is:
 The registry hash-pins separate membrane, soma, BUD, and AGE records under
 `config/model_releases/`. They are authoritative for preprocessing, thresholds,
 source provenance, conversion identity, validation evidence, accepted
-limitations, and publication blockers. `docs/BRANCH_SEG_MODEL_PROMOTION.md`
-records the membrane decision. `docs/BRANCH_SEG_SOMA_MODEL_PROMOTION.md`
-records the 2025 soma decision and the non-equivalence of the older missing
-four-output lineage. `docs/BRANCH_AGE_MODEL_PROMOTION.md` records the qualified
-AGE decision, 31/33 provenance exception, and material historical numerical
-non-equivalence.
-`docs/BRANCH_BUD_MODEL_PROMOTION.md` records the BUD owner exception, failed
-functional gate, canonical safe eval-mode contract, and remaining provenance
-limitations.
+limitations, and publication blockers.
 
 ## Lifecycle semantics
 
@@ -317,7 +309,6 @@ reduces off-truth components from 26 to 5. The producer and portable result each
 retain class-3-overlapping soma in 80 of 82 truth-positive cases. These are not
 independent validation data. The older frozen soma maps come from the absent
 four-output `soma_axon_pb/1` lineage and are not reproduced by the 2025 model.
-See `docs/BRANCH_SEG_SOMA_MODEL_PROMOTION.md` for the exact identity probe.
 
 Since 2026-10-28 the AGE default runtime `historical_train_bn_b1_v1`
 reproduces the stored historical outputs of the weighted model on the ten
@@ -332,8 +323,7 @@ mean absolute discrepancy was `0.24209147691726685`; the reconstructed
 historical tester mode also failed the unchanged tolerance. Two of the 33
 frozen cases have no retained current-epoch reference, and no replacements
 were generated. The owner explicitly accepted these limits. Do not describe
-AGE as an exact historical reproduction. See
-`docs/BRANCH_AGE_MODEL_PROMOTION.md`.
+AGE as an exact historical reproduction.
 
 ## Remote publication blocker
 
@@ -357,9 +347,7 @@ not publication: the registry rows keep `url: null`, `fetch` stays
 owner-blocked, and the snapshot is installed with `import-snapshot`. A later
 publication would need per-file uploads of the four safetensors, so that a
 stable unauthenticated URL serves the exact registered bytes, and a reviewed
-registry change. The record's contents, the transfer rules, the verified
-download-and-install round trip and the publication-day checklist are in
-`docs/BRANCH_ZENODO_HANDOFF.md`.
+registry change.
 
 ## Revocation and replacement
 

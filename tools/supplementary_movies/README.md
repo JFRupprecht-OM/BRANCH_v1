@@ -5,13 +5,7 @@ movies S1-S10. It is a presentation/orchestration layer: learned inference and
 tracking come from the public `branch.seg`, `branch.bud`, `branch.age`, and
 `branch.track` APIs.
 
-The tracked catalog is `config/supplementary_movies.json`. The scientific audit
-and candidate rationale are in `docs/SUPPLEMENTARY_MOVIES_PLAN.md`.
-
-> **Regenerating the movies?** Follow the project skill
-> `.claude/skills/supplementary-movies/SKILL.md`. It holds the owner's current
-> display decisions, the staging-then-replace procedure, the AVI deliverable
-> and the pitfalls.
+The tracked catalog is `config/supplementary_movies.json`.
 
 ## Safety contract
 
@@ -109,11 +103,6 @@ every movie renders as before.
   mark the branch bases. The S10 white tip ids are written only where the branch
   is painted in that frame. No trails, tip markers or skeleton reconstruction
   are drawn.
-
-The procedure for re-rendering, checking and delivering the movies is the
-project skill `.claude/skills/supplementary-movies/SKILL.md`. It covers staging
-folders, the AVI deliverable, replacement on the owner's approval, timings and
-pitfalls.
 
 ## Output contract
 

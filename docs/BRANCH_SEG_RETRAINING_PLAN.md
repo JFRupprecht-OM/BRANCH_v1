@@ -59,8 +59,6 @@ if ((Split-Path (Split-Path $python -Parent) -Leaf) -ne 'branch') {
 $runId = 'resnet_parity_seed_20260721'
 $candidate = "data/models/membrane_segmentation/candidates/$runId"
 $artifacts = "data/outputs/seg/membrane_training/retraining/$runId"
-& $python reference/data_preflight.py --dataset membrane_training
-& $python reference/data_preflight.py --dataset skeleton_loop
 & $python -m branch.seg preflight --run-id $runId --candidate-dir $candidate --artifact-dir $artifacts
 ```
 

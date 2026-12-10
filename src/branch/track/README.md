@@ -4,7 +4,7 @@ Structure-aware tracking of dendritic branch tips and junctions through a skelet
 movie, and the length-over-time series that comes out of it.
 
 This is a conservative port of the legacy `flow_matching` / `branchtrack` code
-described in `Development_Method_Revtex/main.tex` §`se:algo-tracking`. It reproduces
+described in the manuscript. It reproduces
 that code rather than improving on it: where the two could differ, the reference wins
 and the divergence is written down.
 
@@ -511,24 +511,15 @@ in benchmark code.
 ```powershell
 python -m unittest discover -s tests/track                # 476 tests, 2 skipped
 python -m unittest tests.track.test_regression_synthetic  # never skips, needs no data/
-python -m unittest tests.track.test_reference_agreement   # needs reference/
 $env:BRANCH_TRACK_RUN_CORPUS = "1"                        # all 26 movies, ~6 min
 python -m unittest tests.track.test_regression_corpus
-python tests/track/_generate_goldens.py                   # must change 0 of 39 files
 ```
 
 `test_regression_synthetic` is the no-provisioning guarantee: 20 fixtures built in
 code, compared byte for byte against goldens generated from the reference, and it
-**never skips**. `test_regression_corpus` and `test_reference_agreement` skip without
-`data/` or `reference/` — per `CLAUDE.md`, inspect the skips before claiming coverage.
-
-If regenerating the goldens changes anything, either `reference/` moved or a library
-version did. Find out which before touching anything else.
-
-Running the reference by hand needs a trick: `branchtrack-copy`'s `__init__.py` imports
-three `treetrack*` modules that do not exist, so `import branchtrack` fails.
-`tests/track/_reference_harness.py` installs a stub package and loads each module by
-path. `reference/` is never modified.
+**never skips**. `test_regression_corpus` skips without `data/`, and
+`test_reference_agreement` skips without the legacy code, which is not distributed
+here; inspect the skips before claiming coverage.
 
 ---
 
@@ -548,16 +539,3 @@ path. `reference/` is never modified.
   never does on input from `get_branches`, because a branch spanning three frames
   emitted at least three tuples while a dropped one emitted at most two — so descending
   order puts every dropped branch last. All 26 packaged movies number `0..n-1`.
-
----
-
-## Further reading
-
-| Document | What it holds |
-|---|---|
-| `docs/BRANCH_TRACK_IMPLEMENTATION_PLAN.md` | The governing plan, §A–§G |
-| `docs/BRANCH_TRACK_REFERENCE_CHARACTERIZATION.md` | Every measurement the port is calibrated against |
-| `docs/BRANCH_TRACK_IMPLEMENTATION_HANDOFF.md` | Current state, decisions not to undo, traps |
-| `docs/BRANCH_TRACK_PLAN_RED_TEAM_REPORT.md` | The plan's two review rounds |
-| `docs/BRANCH_TRACK_M6_IMPLEMENTATION_RED_TEAM_REPORT.md` | The MVP-gate review and its response |
-| `docs/BRANCH_TRACK_REFERENCE_PROVENANCE_NOTE.md` | What the packaged artifacts do and do not record |

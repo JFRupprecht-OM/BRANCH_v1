@@ -521,8 +521,8 @@ labelled as such, when the campaign directory has been moved or pruned.
 
 **8.206 must never be attached to this checkpoint.** It is the most flattering
 number and it is measured on exactly the ten movies this widget offers, which is
-what makes the misattribution easy; `docs/BRANCH_AGE_MODEL_SELECTION_DECISION.md`
-states outright that the campaign numbers "are not comparable to the 8.206".
+what makes the misattribution easy; the campaign numbers are not comparable to
+the 8.206.
 
 **The age colormap is viridis**, dark purple at newborn and yellow at the
 censored end (owner decisions D65 and D66: viridis only, no selector). The

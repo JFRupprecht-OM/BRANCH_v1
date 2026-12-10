@@ -2,7 +2,7 @@
 
 `branch.age` independently estimates the local age of dendritic structure from a
 64-frame grayscale movie window. It does not import SEG, TRACK, BUD, GAN, CUT,
-Napari, or legacy `reference/` code.
+or Napari.
 
 ## Scientific contract
 
@@ -23,14 +23,13 @@ minimal-cover runtime `safe_eval_minimal_cover_v1` of the July record stays
 selectable explicitly to reproduce earlier outputs and for reverse survival and
 stability. The retained historical synthetic reference coverage is 31/33
 cases, and the target base, newborn support, and source-independent validation
-remain unresolved. See `docs/BRANCH_AGE_MODEL_PROMOTION.md`.
+remain unresolved.
 
 The default **training architecture** remains `legacy_scalar_unet` with the
 `exact_legacy_scalar` profile. It replaced the two-head capped-class model on 2026-07-26 after
 the six-run selection campaign: the scalar U-Net won on all three matched seeds
 (best validation `age_category_mae` 10.252) and the paired source-group bootstrap
-put `two_head - scalar` at 95% CI `[+1.290, +2.704]`, entirely above zero. See
-`docs/BRANCH_AGE_MODEL_SELECTION_DECISION.md`.
+put `two_head - scalar` at 95% CI `[+1.290, +2.704]`, entirely above zero.
 
 `age_two_head_unet` remains implemented, selectable, and tested; set
 `model.architecture` together with the matching `training.profile`.
@@ -87,8 +86,7 @@ provisional opt-in and run the safe runtime. None of these paths changes the
 training architecture, checkpoint schema, model-selection decision, target-base
 status, or diagnostic display conversion. The CLI runs on the CPU unless
 `--device cuda` is given; the historical runtime was validated bitwise on CUDA
-only (see Limits below). See `docs/BRANCH_AGE_MODEL_PROMOTION.md` and
-`docs/BRANCH_MODEL_REGISTRY.md`.
+only (see Limits below). See `docs/BRANCH_MODEL_REGISTRY.md`.
 
 Training samples deterministic stratified crops. Validation, calibration, and
 locked synthetic-test scoring use non-overlapping full-raster tiles so every
@@ -110,8 +108,7 @@ default runtime. The locked values are `HistoricalRuntimeConfig` in `config.py`.
 
 **Why it exists.** The validation reconciliation (AGE-HR) reproduced the stored
 historical outputs of the weighted model by running these weights this way; the
-default runtime does not. The metrics belong to the reconciliation plan
-(`docs/BRANCH_VALIDATION_RECONCILIATION_PLAN.md`, issue A1), not here.
+default runtime does not.
 
 **Status.** Promoted by release record V2
 (`config/model_releases/mep_20260727_age_weighted_resnet50_v1_historical_runtime_20261028.json`,

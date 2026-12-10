@@ -66,8 +66,7 @@ components.
 ## Installation and execution directory
 
 All commands below assume PowerShell opened at the repository root, the
-directory containing `pyproject.toml`, `config/`, `src/`, `tests/`, and
-`reference/`.
+directory containing `pyproject.toml`, `config/`, `src/`, and `tests/`.
 
 Create or activate an environment with Python 3.8 or newer, then install the
 checkout in editable mode:
@@ -91,8 +90,8 @@ without CUDA. A requested CUDA device fails early when
 
 The catalog and default-output code derives the repository root from the
 editable `src/branch` location rather than the current working directory.
-Running from the repository root is still recommended and is required for the
-`reference/data_preflight.py` examples. Catalog workflows have been verified
+Running from the repository root is still recommended. Catalog workflows have
+been verified
 for an editable checkout; a standalone wheel does not package
 `config/datasets.json` and is not a verified deployment layout.
 
@@ -146,8 +145,6 @@ evaluation path. It does **not** require or run a neural checkpoint.
 
 ```powershell
 # Run from the repository root.
-python reference/data_preflight.py --dataset skeleton_loop
-
 $quickRoot = Join-Path ([System.IO.Path]::GetTempPath()) 'branch-seg-quickstart'
 python -m branch.seg evaluate --dataset skeleton_loop --threshold 0.3 --output-root $quickRoot
 
@@ -215,7 +212,7 @@ Promoted membrane artifact inference locks division by 255, crop 256, margin 40,
 coefficient 5, batch size 5, and mask threshold `probability > 0.3`. Exact
 historical float parity remains false at the locked tolerance, but the separate
 34-case tolerance-aware functional gate passed. The canonical alias is
-`seg-default`; see `docs/BRANCH_SEG_MODEL_PROMOTION.md`.
+`seg-default`.
 
 ### Promoted 2025 soma artifact
 
@@ -249,9 +246,7 @@ does not alter raw probabilities or introduce a spatial heuristic.
 
 The existing `branch.seg infer --artifact` command remains the membrane/skeleton
 workflow and does not silently reinterpret a soma artifact. The SEG Napari
-widget calls both explicit owner APIs and saves both artifact identities. See
-`docs/BRANCH_SEG_SOMA_MODEL_PROMOTION.md` for exact provenance, the 98-case
-self-reproduction audit, and the missing four-output frozen-producer risk.
+widget calls both explicit owner APIs and saves both artifact identities.
 
 Inspect the live interface before a run:
 
@@ -426,7 +421,6 @@ skeletonization/dilation and crop/pad.
 This catalog example trains the membrane model with the CLI defaults on CUDA:
 
 ```powershell
-python reference/data_preflight.py --dataset membrane_training
 python -m branch.seg train --dataset membrane_training --model membrane_segmentation --device cuda --run-id membrane_example
 ```
 
@@ -605,13 +599,6 @@ locations, and the exact fixed training command. This preflight was exercised
 for the repository's completed historical-parity run. It will intentionally
 fail while tracked SEG files, including this README after it is added to Git,
 have uncommitted changes.
-
-For the generic “is this catalog item provisioned?” check, use
-`reference/data_preflight.py` instead:
-
-```powershell
-python reference/data_preflight.py --dataset membrane_training
-```
 
 ## Manifest verification: `verify-inputs`
 
@@ -834,8 +821,6 @@ From the repository root:
 python -m compileall src/branch src/branch_napari tests
 python -m unittest discover -s tests -v
 python -m unittest discover -s tests/seg -v
-python reference/data_preflight.py --dataset membrane_training
-python reference/data_preflight.py --dataset skeleton_loop
 ```
 
 Relevant test files:
@@ -853,16 +838,14 @@ The two notebooks under `notebooks/` are documented integration surfaces. The
 only other production package that imports `branch.seg` is the optional
 `src/branch_napari/` plugin described below, which calls the library functions
 and adds no science of its own; the CLI, that plugin, and the tests are the
-verified runtime integration surfaces. The older
-`reference/unet_segmentation/` scripts are separate legacy workflows, not
-recommended aliases for this package.
+verified runtime integration surfaces.
 
 ## Troubleshooting
 
 | Symptom | Likely cause and action |
 |---|---|
 | `No module named branch` | Activate the intended environment and run `python -m pip install -e .` from the repository root. |
-| Catalog not found or wrong data | Use the editable checkout; check `config/datasets.json` and run `reference/data_preflight.py`. `--data-root` overrides `VALIDATION_DATA_ROOT`. |
+| Catalog not found or wrong data | Use the editable checkout; check `config/datasets.json`. `--data-root` overrides `VALIDATION_DATA_ROOT`. |
 | Dataset “not provisioned” | The catalog value is null or its target is absent. Supply an explicit path or provision the catalog target. |
 | Training reports image-only/mask-only/shape mismatches | Make `image/` and `mask/` names and spatial shapes identical. Strict training will not silently drop defects. |
 | ResNet says torchvision is incompatible | Install matching PyTorch/torchvision builds. |
@@ -924,9 +907,7 @@ or pruning responsibilities into SEG.
 - [Minimal workflow tutorial](../../../notebooks/01_segmentation_minimal_workflows.ipynb)
 - [Architecture tutorial](../../../notebooks/02_segmentation_code_architecture.ipynb)
 - [Historical-parity retraining runbook](../../../docs/BRANCH_SEG_RETRAINING_PLAN.md)
-- [SEG implementation handoff](../../../docs/BRANCH_SEG_IMPLEMENTATION_HANDOFF.md)
 - [Dataset and model catalog](../../../config/datasets.json)
-- [Repository development guidelines](../../../AGENTS.md)
 
 ## Napari plugin
 

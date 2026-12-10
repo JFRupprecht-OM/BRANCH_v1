@@ -34,8 +34,7 @@ model bytes while it streams them into the archive. Entries are stored
 uncompressed, sorted, and stamped with the release date, so the same inputs,
 date and Python minor version give the same ZIP bytes. Nothing is overwritten;
 the output directory may not lie inside the model cache. The licensor line is
-the author list of `Development_Method_Revtex/main.tex` (owner decision
-2026-10-29; a test keeps them in agreement).
+the author list of the manuscript.
 
 The release records are copied unchanged, so their `publication` blocks still
 describe the state when they were frozen; the READMEs say so. The registry

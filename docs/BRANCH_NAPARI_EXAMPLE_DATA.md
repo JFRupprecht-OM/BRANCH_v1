@@ -140,7 +140,7 @@ Verified against the provisioned checkpoint on 2026-07-25:
 No training acquisition appears in the diagnostic set at all — the split was
 deliberately arranged so the three acquisitions shared between the training and
 diagnostic bundles all landed in validation. That is careful work, and it converts
-the leakage worry in `docs/BRANCH_BUD_IMPLEMENTATION_PLAN.md:134` from
+the leakage worry from
 train-contamination into selection-contamination for 7 of 26 clips.
 
 ## Why the picker labels every clip

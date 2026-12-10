@@ -2,8 +2,6 @@
 
 `branch.bud` independently detects candidate nascent lateral branches from consecutive raw microscopy frames. It does not import or require Branch.Seg, Branch.Track, Branch.Age, Branch.Cut, Branch.Gan, skeletons, or flow artifacts.
 
-The implementation follows `docs/BRANCH_BUD_IMPLEMENTATION_PLAN.md`.
-
 ## Tutorials
 
 Read the local notebooks in this order:
