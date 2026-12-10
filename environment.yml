@@ -1,0 +1,16 @@
+# Canonical environment for every implemented BRANCH module, test, and tutorial.
+name: branch
+
+channels:
+  - defaults
+
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+      # Portable inference artifacts use one locked, non-pickle format.
+      - safetensors==0.8.0
+      # The napari extra caps napari below 0.8 (not installable on Python 3.10)
+      # and pins scipy, because scipy.ndimage.distance_transform_edt produces the
+      # packaged regression-oracle values. See pyproject.toml.
+      - -e .[tutorials,napari]

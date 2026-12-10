@@ -1,0 +1,22 @@
+# Local datasets and generated validation outputs
+/data/
+
+# Generated supplementary-movie releases and provenance bundles
+/output/movie/
+/output/movie_preview_*/
+/output/movie_s10_stage_*/
+
+# Local Python environments and generated interpreter state
+/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local Jupyter execution state
+.ipynb_checkpoints/
+
+# Share project skills with collaborators; keep other Claude Code state local
+# (overrides a global ignore of .claude/).
+!/.claude/
+/.claude/*
+!/.claude/skills/

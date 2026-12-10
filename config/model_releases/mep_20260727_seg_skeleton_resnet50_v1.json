@@ -1,0 +1,142 @@
+{
+  "artifact": {
+    "architecture_profile": "seg_historical_resnet50_v1",
+    "artifact_id": "mep_20260727_seg_skeleton_resnet50_v1",
+    "artifact_version": "1.0.0",
+    "byte_size": 591530604,
+    "manifest_sha256": "a16d74ce58d844736afbe6991198472421415420aaf5ba01f7b2e6ab25bf6c43",
+    "module": "branch.seg",
+    "role": "skeleton_segmentation",
+    "sha256": "2f8992ad245f9dbbc819e4ae7c45669b1e62d01ede4bcb09a901de608759b2a2"
+  },
+  "authorization": {
+    "authorization_id": "owner-seg-promotion-decision2-20260729-v1",
+    "decision_date": "2026-07-29",
+    "evidence": "Repository-owner instruction in this Codex thread explicitly selected decision 2 after reviewing the tolerance-aware 34-case audit.",
+    "principal": "Jean-Fran\u00e7ois Rupprecht"
+  },
+  "canonical": {
+    "decision": "promote_with_documented_provenance_outliers",
+    "production_alias": "seg-default",
+    "scientifically_promoted": true
+  },
+  "conversion": {
+    "corrected_recipe_path": "tools/legacy_model_conversion/recipes/mep_20260727_seg_skeleton_resnet50_v1.json",
+    "corrected_recipe_sha256": "6f9aed897bd0d19c38a9a4a467ecc7d068fc382f7f206bcf1cd4a3a7d06dddf0",
+    "correction_commit": "a963d07cdc69aeb2972d91953c43b7d83003c8f9",
+    "converter_commit": "0e0041bcc3aa0c5ad75dc7444448dc0a65554bd1",
+    "embedded_recipe_sha256": "8d5d8508f798891cf4fd7bd6040bd09910aa5a4a4115ba00f06e3b1574a11fa5",
+    "exact_tensor_integrity": true,
+    "isolation_image_digest": "sha256:7f1e564aaf087b74d2e0d0abf6a5e7ba058228cf9f326e39ed6f4d3174829591",
+    "legacy_deserialization_in_production": false,
+    "portable_format": "safetensors",
+    "run_id": "seg-skeleton-20260729-003",
+    "strict_loading_parity": true
+  },
+  "functional_gate": {
+    "aggregate_dice": 0.9944977863748033,
+    "aggregate_difference_fraction": 0.010944209869731065,
+    "aggregate_iou": 0.9890557901302689,
+    "audit_id": "seg-pixel-tolerant-functional-audit-20260729-001",
+    "audit_sha256": "824e435a919d3124c6e1e3af436cad83cf4de65b5da5ef19abf576d6989444c3",
+    "case_count": 34,
+    "decision": "promote_with_documented_provenance_outliers",
+    "downstream_assessment": "No meaningful skeleton difference remained after the fixed provenance diagnostic; TRACK-level comparison was therefore not required, and SEG does not alter BUD or AGE raw-frame inputs. CUT remains unimplemented.",
+    "exactly_identical_mask_count": 3,
+    "fixture_set_id": "mep-20260727-seg-skeleton-34-v1",
+    "fixture_set_sha256": "df20719f5279bf7dd44db221ae892264bc0362c20476c0077632103a0561001b",
+    "fraction_changed_within_one_pixel": 0.8966981778325798,
+    "maximum_allowed_difference_fraction": 0.1,
+    "maximum_case_difference_fraction": 0.03819548872180451,
+    "metric": "per-case XOR(mask_reference, mask_converted) / OR(mask_reference, mask_converted) at threshold 0.3",
+    "passing_case_count": 34,
+    "provenance_outliers": {
+      "canonical_margin_px": 40,
+      "case_ids": [
+        "23.11.23 221NG overnight 30s Roper_movie-1-292.tif",
+        "23.11.24 221NG overnight 30s Roper_movie-1-133.tif",
+        "23.11.24 221NG overnight 30s Roper_movie-1-188.tif",
+        "23.11.24 221NG overnight 30s Roper_movie-1-437.tif",
+        "23.11.24 221NG overnight 30s Roper_movie-1-506.tif",
+        "23.11.24 221NG overnight 30s Roper_movie-2-211.tif",
+        "23.11.24 221NG overnight 30s Roper_movie-2-214.tif",
+        "23.11.24 221NG overnight 30s Roper_movie-2-523.tif",
+        "23.12.07 221NG overnight 30s-cut_1-183.tif",
+        "23.12.07 221NG overnight 30s-cut_1-2.tif",
+        "23.12.07 221NG overnight 30s-cut_1-408.tif",
+        "23.12.07 221NG overnight 30s-cut_2-192.tif",
+        "23.12.07 221NG overnight 30s-cut_2-395.tif",
+        "23.12.07 221NG overnight 30s-cut_2-405.tif",
+        "23.12.07 221NG overnight 30s-cut_2-430.tif",
+        "MAX_23-10-19-ppkIII_ddaC_A6_1m_8h-184.tif",
+        "MAX_23-10-19-ppkIII_ddaC_A6_1m_8h-242.tif",
+        "MAX_24-03-22--ppkIII_ddaC_e2_A3_30s_7h_t1-172.tif",
+        "MAX_24-03-22--ppkIII_ddaC_e2_A3_30s_7h_t1-355.tif"
+      ],
+      "classification": "mixed_or_undocumented_historical_tiling_provenance",
+      "count": 19,
+      "diagnostic_id": "seg-provenance-outlier-structure-diagnostic-20260729-001",
+      "diagnostic_margin_px": 128,
+      "diagnostic_maximum_difference_fraction": 0.00017906171660498986,
+      "diagnostic_maximum_unmatched_skeleton_component_area": 1,
+      "diagnostic_sha256": "4278588328f8e14166c89429388af33f1beb0ae37c45fd23830405a9e0987f3c",
+      "diagnostic_used_for_acceptance": false,
+      "per_case_margin_selection": false,
+      "substantial_structures_after_diagnostic": false
+    }
+  },
+  "historical_float_parity": {
+    "accepted_limitation": true,
+    "achieved": false,
+    "locked_atol": 1e-06,
+    "locked_rtol": 1e-05,
+    "maximum_absolute_discrepancy": 0.0017228126525878906,
+    "mean_absolute_discrepancy": 7.462984740413958e-06,
+    "statement": "Exact tensor conversion and strict portable loading passed. Exact historical prediction parity did not pass the unchanged float tolerance; the residual is accepted as an unresolved historical producer/runtime limitation after the separate functional gate passed."
+  },
+  "inference_contract": {
+    "batch_size": 5,
+    "crop_size_px": 256,
+    "input_contract": "finite real grayscale YX image or TYX movie; values retain their numeric scale before division by 255",
+    "margin_px": 40,
+    "normalization_divisor": 255,
+    "output_contract": "float32 T1YX probability map in [0,1]; canonical binary SEG mask uses probability > 0.3",
+    "preprocessing_profile": "legacy_divide_255_v1",
+    "sample_max_normalization": false,
+    "stitching_coefficient": 5,
+    "supported_devices": [
+      "cpu",
+      "cuda_when_available"
+    ],
+    "threshold": 0.3,
+    "tiling_profile": "legacy_sigmoid_stitch_v1 with same-size zero padding and one fixed margin for every case"
+  },
+  "provenance": {
+    "delivery_id": "mep_20260727_delivery",
+    "duplicate_paths": [
+      "0000Neurons_Code/segmentation_neuron_skeleton/model/model_second.pth",
+      "0000Neurons_Expce/unet_skeleton_second/model/model.pth"
+    ],
+    "retained_source_archive_id": "mep_20260727_repository_local_v1",
+    "source_checkpoint_byte_size": 591644165,
+    "source_checkpoint_path": "0000Neurons_Code/segmentation_neuron_skeleton/model/model.pth",
+    "source_checkpoint_sha256": "cb89e319f4ec7482f1ca420a119c6ba40697fe5cb3dadea8e3a49628b5075a5f",
+    "source_snapshot_path": "0000Neurons_Code/segmentation_neuron_skeleton/unet_dice/unet_resnet.py",
+    "source_snapshot_sha256": "7b4800f65d59131acd55b8a55e32201122bd832ec5032732f9676a75e29f0db2"
+  },
+  "publication": {
+    "allowed_redirect_hosts": [],
+    "cache_resolution": "content_addressed",
+    "checksum_verification": "sha256_and_embedded_manifest",
+    "fetch_command": "python -m branch.models fetch mep_20260727_seg_skeleton_resnet50_v1",
+    "local_cache_supported": true,
+    "missing_requirements": [
+      "owner-approved HTTPS hosting endpoint",
+      "owner-approved credential policy",
+      "artifact upload authorization"
+    ],
+    "remote_publication": "owner_blocked",
+    "url": null
+  },
+  "schema_version": "branch.model-promotion/v1"
+}

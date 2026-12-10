@@ -1,0 +1,70 @@
+{
+  "augmentation": {
+    "blur_sigma_max": 0.5,
+    "common_gain_fraction": 0.1,
+    "enabled": true,
+    "flip_probability": 0.5,
+    "gaussian_noise_std": 0.02,
+    "hot_pixel_probability": 0.0001,
+    "independent_gain_fraction": 0.05,
+    "motion_hard_negative_probability": 0.25,
+    "motion_max_shift_px": 2,
+    "rotate90_probability": 0.5
+  },
+  "evaluation": {
+    "profile": "canonical_v1",
+    "spatial_tolerance_px": 5.0,
+    "temporal_tolerance_frames": 1,
+    "uncertainty_overlap_fraction": 0.25
+  },
+  "model": {
+    "activation": "relu",
+    "architecture": "bud_unet",
+    "base_channels": 32,
+    "depth": 4,
+    "group_norm_groups": 8,
+    "input_channels": 2,
+    "output_channels": 1
+  },
+  "postprocessing": {
+    "confidence_kind": "uncalibrated_component_mean",
+    "connectivity": 2,
+    "max_area_px": null,
+    "min_area_px": 1,
+    "parent_attachment_radius_px": 5.0,
+    "probability_threshold": 0.5,
+    "temporal_dedup_overlap": 0.5,
+    "temporal_deduplication": false
+  },
+  "preprocessing": {
+    "epsilon": 1e-06,
+    "normalization": "pooled_percentile",
+    "percentile_high": 99.8,
+    "percentile_low": 1.0,
+    "registration": "none",
+    "registration_max_shift_px": 10.0
+  },
+  "schema_version": "branch.bud.config/v1",
+  "tiling": {
+    "batch_size": 16,
+    "overlap": 64,
+    "tile_size": 256
+  },
+  "training": {
+    "batch_size": 8,
+    "bce_weight": 0.5,
+    "checkpoint_metric": "event_f1",
+    "crop_size": 256,
+    "dice_weight": 0.5,
+    "epochs": 5000,
+    "gradient_clip_norm": 1.0,
+    "hard_negative_fraction": 0.0,
+    "learning_rate": 0.0001,
+    "num_workers": 0,
+    "pos_weight_cap": 20.0,
+    "positive_fraction": 0.6666666666666666,
+    "random_negative_fraction": 0.3333333333333333,
+    "seed": 20260723,
+    "weight_decay": 0.0001
+  }
+}

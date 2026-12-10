@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "datasets": {
+    "age_training": "transfer_13144390_files_f3836b6e/age_artificial_data_64last_frame_only/age_artificial_data_64last_frame_only",
+    "age_validation_real": "transfer_13144390_files_f3836b6e/clean_movies_1_min_age_article/clean_movies_1_min_age_article",
+    "skeleton_loop": "transfer_13144390_files_f3836b6e/final_skeleton_and_loop/final_skeleton_and_loop",
+    "membrane_training": "transfer_13144390_files_f3836b6e/membrane_train_GAN/membrane_train_GAN",
+    "new_branch_training": "transfer_13144390_files_f3836b6e/new_branches_training/new_branches_training",
+    "new_branch_validation": "transfer_13144390_files_f3836b6e/new_branches_v2_validation/new_branches_v2",
+    "skeletonization_training": "transfer_13144390_files_f3836b6e/skeletonization_train/skeletonization_train",
+    "branch_tracking_validation": null,
+    "age_simulation_source": null,
+    "clean_movies_5s": null,
+    "fake_neuron_simulations": null
+  },
+  "models": {
+    "age_estimation": null,
+    "age_estimation_weighted": null,
+    "membrane_segmentation": null,
+    "new_branch_detection": null,
+    "new_branch_detection_artificial": null,
+    "skeletonization": null,
+    "soma_segmentation": null,
+    "tracking_branches": null,
+    "tracking_junctions": null,
+    "tracking_tips": null
+  }
+}

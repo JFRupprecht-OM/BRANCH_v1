@@ -1,0 +1,25 @@
+name: branch-method
+display_name: BRANCH
+contributions:
+  commands:
+    - id: branch-method.seg_inference
+      title: BRANCH.SEG + TRACK — Inference
+      python_name: branch_napari._seg_widget:SegInferenceWidget
+    - id: branch-method.bud_inference
+      title: BRANCH.BUD — Inference
+      python_name: branch_napari._bud_widget:BudInferenceWidget
+    - id: branch-method.age_inference
+      title: BRANCH.AGE — Inference
+      python_name: branch_napari._age_widget:AgeInferenceWidget
+    - id: branch-method.tot_inference
+      title: BRANCH.TOT — Overall dynamics
+      python_name: branch_napari._tot_widget:TotInferenceWidget
+  widgets:
+    - command: branch-method.seg_inference
+      display_name: BRANCH.SEG + TRACK — Inference
+    - command: branch-method.bud_inference
+      display_name: BRANCH.BUD — Inference
+    - command: branch-method.age_inference
+      display_name: BRANCH.AGE — Inference
+    - command: branch-method.tot_inference
+      display_name: BRANCH.TOT — Overall dynamics

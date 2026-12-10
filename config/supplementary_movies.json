@@ -1,0 +1,203 @@
+{
+  "schema_version": "branch.supplementary-movies/v3",
+  "output_directory": "output/movie",
+  "display": {
+    "contrast_percentiles": [1.0, 99.8],
+    "bud_alpha_by_display_offset": [1.0, 1.0, 1.0, 0.67, 0.33],
+    "track_trail_frames": 5,
+    "age_overlay_max_alpha": 0.32,
+    "lossless_compression": "deflate",
+    "membrane_opacity": 0.5,
+    "track_style": "branch_colors"
+  },
+  "models": {
+    "seg-default": {
+      "artifact_id": "mep_20260727_seg_skeleton_resnet50_v1",
+      "artifact_sha256": "2f8992ad245f9dbbc819e4ae7c45669b1e62d01ede4bcb09a901de608759b2a2",
+      "role": "skeleton_segmentation"
+    },
+    "seg-soma-default": {
+      "artifact_id": "mep_20260727_seg_soma_2025_resnet50_v1",
+      "artifact_sha256": "06a3428557d8f472117f392e2e60bf8d01597b067e1ecd96785b5aa86cd76f40",
+      "role": "soma_segmentation"
+    },
+    "bud-default": {
+      "artifact_id": "mep_20260727_bud_historical_resnet50_v1",
+      "artifact_sha256": "e6cff3074fc6b27241e915a3e3927ba3ab2991824a4c4e362847363d4e0bbdd5",
+      "role": "nascent_branch_detection"
+    },
+    "age-default": {
+      "artifact_id": "mep_20260727_age_weighted_resnet50_v1",
+      "artifact_sha256": "1e50ef8bc74a8acbb1029c9166ce09497c62b689c525f0a3bf7d0f85bc726e95",
+      "role": "local_branch_age"
+    }
+  },
+  "version_sources": {
+    "I": ["CI25", "CI24", "CI23"],
+    "IV": ["CIV02", "CIV06", "CIV22"]
+  },
+  "sources": {
+    "CI25": {
+      "acquisition_id": "class-i-2025-07-02-rluvcm-jf646",
+      "neuron_class": "I",
+      "specimen_id": "RluvCM JF646; directory-derived, not independently sealed",
+      "original_source": "data/2026_07_27_MEP_data_and_neural_networks_method/0000NeuronsData/tubulin/25.07.02 RluvCM JF646 1min",
+      "original_filename": "Part 1..5/*.TIF",
+      "processing_source": "data/2026_07_27_MEP_data_and_neural_networks_method/0000NeuronsData/tubulin/tubulin_class_I/25.07.02 RluvCM JF646 1min/movie_dt60s_ij_sift.tif",
+      "processing_sha256": "3a90b83a7106f722accca815e5e09e3aa8a399eb0a4ffa9e9f1e7a6c0ca5bb4e",
+      "shape_tyx": [400, 786, 412],
+      "dtype": "uint8",
+      "frame_interval_s": 60.0,
+      "frame_interval_evidence": "nominal 1 min acquisition name; processed TIFF omits timing",
+      "pixel_size_um": null,
+      "pixel_size_evidence": "raw metadata reports 0.08 um/px; processed-scale preservation is unsealed",
+      "membrane_channel": "registered membrane fluorescence",
+      "membrane_evidence": "movie derivative equals aligned channel 0; separate tubulin.tif equals channel 1",
+      "set_relationship": "outside the promoted BUD fine-tuning and SEG-soma corpora; AGE uses synthetic training stacks",
+      "preexisting_transformations": "five parts merged; channels aligned/cleaned; SIFT crop; membrane extracted",
+      "model_exclusions": {
+        "seg-default": {"status": "verified_excluded", "evidence": "the exact retained promoted-source checkpoint predates this 2025 acquisition and its retained producer tree contains no acquisition-name or frame-footprint match"},
+        "seg-soma-default": {"status": "verified_excluded", "evidence": "the exact 98-pair training_data_2025_05_29 corpus enumerated by the retained launcher contains no acquisition-name or frame-footprint match"},
+        "bud-default": {"status": "verified_excluded", "evidence": "the exact setup_ad fine-tuning corpus contains 198 stems in 40 acquisition groups and contains no acquisition-level match"},
+        "age-default": {"status": "pass_by_construction", "evidence": "Pass — experimental source excluded by construction because the promoted AGE model was trained on synthetic stacks."}
+      }
+    },
+    "CI24": {
+      "acquisition_id": "class-i-2023-11-24-221ng-movie-1",
+      "neuron_class": "I",
+      "specimen_id": "221NG movie-1; same-session movie-2 relationship unresolved",
+      "original_source": "data/2026_07_27_MEP_data_and_neural_networks_method/0000NeuronsData/clean_movies_1_min/class_I/23.11.24 221NG overnight 30s Roper_movie-1/movie_dt30s.tif",
+      "original_filename": "movie_dt30s.tif",
+      "processing_source": "data/transfer_13144390_files_f3836b6e/clean_movies_1_min_age_article/clean_movies_1_min_age_article/class_I/23.11.24 221NG overnight 30s Roper_movie-1/movie_dt60s_ij_sift.tif",
+      "processing_sha256": "980e9f209f4218b4503a410d233899e56f25a705834a3de0087ef82fea67e50f",
+      "shape_tyx": [661, 952, 521],
+      "dtype": "uint8",
+      "frame_interval_s": 60.0,
+      "frame_interval_evidence": "nominal every-other-frame derivative from 30 s",
+      "pixel_size_um": null,
+      "pixel_size_evidence": "not recovered for the registered derivative",
+      "membrane_channel": "registered membrane fluorescence",
+      "membrane_evidence": "canonical clean-movie and Napari contracts identify this movie as membrane",
+      "set_relationship": "real AGE validation; same-session movie-2 occurs in the promoted BUD fine-tuning corpus, while this candidate is movie-1",
+      "preexisting_transformations": "temporal decimation; ImageJ SIFT registration/crop",
+      "model_exclusions": {
+        "seg-default": {"status": "owner_assumed_excluded", "evidence": "Owner instruction recorded 2026-08-21: proceed as if 23.11.24 221NG Roper movie-1 did not contribute to the retained unet_skeleton_second producer. Membership remains unverified because no producer training manifest was delivered; if later shown included, reject S3_v2 and S9_v2 outputs."},
+        "seg-soma-default": {"status": "verified_excluded", "evidence": "the exact 98-pair training_data_2025_05_29 corpus contains no acquisition-name or frame-footprint match"},
+        "bud-default": {"status": "verified_excluded", "evidence": "the exact 198-stem setup_ad fine-tuning corpus contains same-session movie-2 but not this biologically distinct movie-1 acquisition"},
+        "age-default": {"status": "pass_by_construction", "evidence": "Pass — experimental source excluded by construction because the promoted AGE model was trained on synthetic stacks."}
+      }
+    },
+    "CI23": {
+      "acquisition_id": "class-i-2023-11-23-221ng-movie-1",
+      "neuron_class": "I",
+      "specimen_id": "221NG movie-1; same-session movie-2 relationship unresolved",
+      "original_source": "data/2026_07_27_MEP_data_and_neural_networks_method/0000NeuronsData/clean_movies_1_min/class_I/23.11.23 221NG overnight 30s Roper_movie-1/movie_dt30s.tif",
+      "original_filename": "movie_dt30s.tif",
+      "processing_source": "data/transfer_13144390_files_f3836b6e/clean_movies_1_min_age_article/clean_movies_1_min_age_article/class_I/23.11.23 221NG overnight 30s Roper_movie-1/movie_dt60s_ij_sift.tif",
+      "processing_sha256": "687f8c75a6310a6117a8d439e43abf9544fe824ca26b0bddb3ee65051857b34c",
+      "shape_tyx": [458, 1007, 461],
+      "dtype": "uint8",
+      "frame_interval_s": 60.0,
+      "frame_interval_evidence": "nominal every-other-frame derivative from 30 s",
+      "pixel_size_um": null,
+      "pixel_size_evidence": "not recovered for the registered derivative",
+      "membrane_channel": "registered membrane fluorescence",
+      "membrane_evidence": "canonical clean-movie and Napari contracts identify this movie as membrane",
+      "set_relationship": "real AGE validation; same-session movie-2 occurs in the promoted BUD fine-tuning corpus, while this candidate is movie-1",
+      "preexisting_transformations": "temporal decimation; ImageJ SIFT registration/crop",
+      "model_exclusions": {
+        "seg-default": {"status": "owner_assumed_excluded", "evidence": "Owner instruction recorded 2026-10-28 (D72): proceed as if 23.11.23 221NG Roper movie-1 did not contribute to the retained unet_skeleton_second producer. Membership remains unverified because no producer training manifest was delivered; if later shown included, reject S3_v3, S7_v3 and S9_v3 outputs."},
+        "seg-soma-default": {"status": "verified_excluded", "evidence": "the exact 98-pair training_data_2025_05_29 corpus contains no acquisition-name or frame-footprint match"},
+        "bud-default": {"status": "verified_excluded", "evidence": "the exact 198-stem setup_ad fine-tuning corpus contains same-session movie-2 but not this biologically distinct movie-1 acquisition"},
+        "age-default": {"status": "pass_by_construction", "evidence": "Pass — experimental source excluded by construction because the promoted AGE model was trained on synthetic stacks."}
+      }
+    },
+    "CIV02": {
+      "acquisition_id": "class-iv-2024-03-02-ppkiii-ddac-e3-a4",
+      "neuron_class": "IV",
+      "specimen_id": "ppkIII ddaC e3 A4; directory-derived",
+      "original_source": "data/2026_07_27_MEP_data_and_neural_networks_method/0000NeuronsData/clean_movies_1_min/class_IV/MAX_24-03-02--ppkIII_ddaC_e3_A4_1min_10h_t1/movie_dt60s.tif",
+      "original_filename": "movie_dt60s.tif",
+      "processing_source": "data/transfer_13144390_files_f3836b6e/clean_movies_1_min_age_article/clean_movies_1_min_age_article/class_IV/MAX_24-03-02--ppkIII_ddaC_e3_A4_1min_10h_t1/movie_dt60s_ij_sift.tif",
+      "processing_sha256": "52ac96c88f18b037ea53bba3029de65c8ad8c99e2aa4c366f7a5c63787642e8b",
+      "shape_tyx": [360, 1464, 956],
+      "dtype": "uint8",
+      "frame_interval_s": 60.0648918,
+      "frame_interval_evidence": "original TIFF finterval",
+      "pixel_size_um": 0.0625,
+      "pixel_size_evidence": "original TIFF X/YResolution 16 px/um",
+      "membrane_channel": "registered membrane fluorescence",
+      "membrane_evidence": "canonical clean-movie and Napari contracts identify this movie as membrane",
+      "set_relationship": "real AGE validation; excluded from the promoted BUD and SEG-soma training corpora; AGE uses synthetic training stacks",
+      "preexisting_transformations": "ImageJ SIFT registration/crop",
+      "model_exclusions": {
+        "seg-default": {"status": "verified_excluded", "evidence": "the exact retained promoted-source checkpoint predates this 2024 acquisition and its retained producer tree contains no acquisition-name or frame-footprint match"},
+        "seg-soma-default": {"status": "verified_excluded", "evidence": "the exact 98-pair training_data_2025_05_29 corpus contains no acquisition-name or frame-footprint match"},
+        "bud-default": {"status": "verified_excluded", "evidence": "the exact 198-stem setup_ad fine-tuning corpus contains no acquisition-level match and the retained promoted-source checkpoint predates this acquisition"},
+        "age-default": {"status": "pass_by_construction", "evidence": "Pass — experimental source excluded by construction because the promoted AGE model was trained on synthetic stacks."}
+      }
+    },
+    "CIV06": {
+      "acquisition_id": "class-iv-2024-03-06-ppkiii-ddac-e1-a4",
+      "neuron_class": "IV",
+      "specimen_id": "ppkIII ddaC e1 A4; directory-derived",
+      "original_source": "data/2026_07_27_MEP_data_and_neural_networks_method/0000NeuronsData/clean_movies_1_min/class_IV/MAX_24-03-06--ppkIII_ddaC_e1_A4_1m_10h_t1.tif/movie_dt60s.tif",
+      "original_filename": "movie_dt60s.tif",
+      "processing_source": "data/transfer_13144390_files_f3836b6e/clean_movies_1_min_age_article/clean_movies_1_min_age_article/class_IV/MAX_24-03-06--ppkIII_ddaC_e1_A4_1m_10h_t1.tif/movie_dt60s_ij_sift.tif",
+      "processing_sha256": "0a7aa2418ae25545b2d04d42c1d8b1fd7b410ff7c8184eeb98210658a1f9d7e2",
+      "shape_tyx": [360, 1456, 863],
+      "dtype": "uint8",
+      "frame_interval_s": 60.0605583,
+      "frame_interval_evidence": "original TIFF finterval",
+      "pixel_size_um": 0.0625,
+      "pixel_size_evidence": "original TIFF X/YResolution 16 px/um",
+      "membrane_channel": "registered membrane fluorescence",
+      "membrane_evidence": "canonical clean-movie and Napari contracts identify this movie as membrane",
+      "set_relationship": "real AGE validation; excluded from the promoted BUD and SEG-soma training corpora; AGE uses synthetic training stacks",
+      "preexisting_transformations": "ImageJ SIFT registration/crop",
+      "model_exclusions": {
+        "seg-default": {"status": "verified_excluded", "evidence": "the exact retained promoted-source checkpoint predates this 2024 acquisition and its retained producer tree contains no acquisition-name or frame-footprint match"},
+        "seg-soma-default": {"status": "verified_excluded", "evidence": "the exact 98-pair training_data_2025_05_29 corpus contains no acquisition-name or frame-footprint match"},
+        "bud-default": {"status": "verified_excluded", "evidence": "the exact 198-stem setup_ad fine-tuning corpus contains no acquisition-level match and the retained promoted-source checkpoint predates this acquisition"},
+        "age-default": {"status": "pass_by_construction", "evidence": "Pass — experimental source excluded by construction because the promoted AGE model was trained on synthetic stacks."}
+      }
+    },
+    "CIV22": {
+      "acquisition_id": "class-iv-2024-03-22-ppkiii-ddac-e2-a3",
+      "neuron_class": "IV",
+      "specimen_id": "ppkIII ddaC e2 A3; directory-derived",
+      "original_source": "data/2026_07_27_MEP_data_and_neural_networks_method/0000NeuronsData/clean_movies_1_min/class_IV/MAX_24-03-22--ppkIII_ddaC_e2_A3_30s_7h_t1/movie_dt30s.tif",
+      "original_filename": "movie_dt30s.tif",
+      "processing_source": "data/transfer_13144390_files_f3836b6e/clean_movies_1_min_age_article/clean_movies_1_min_age_article/class_IV/MAX_24-03-22--ppkIII_ddaC_e2_A3_30s_7h_t1/movie_dt60s_ij_sift.tif",
+      "processing_sha256": "4ff3e877511a55bde7fd368a5852c33b1eb86d01215b2420f00e12ef4d0a4963",
+      "shape_tyx": [422, 1383, 930],
+      "dtype": "uint8",
+      "frame_interval_s": 60.1314316,
+      "frame_interval_evidence": "decimated original 30.0657158 s finterval",
+      "pixel_size_um": 0.0625,
+      "pixel_size_evidence": "original TIFF X/YResolution 16 px/um",
+      "membrane_channel": "registered membrane fluorescence",
+      "membrane_evidence": "canonical clean-movie and Napari contracts identify this movie as membrane",
+      "set_relationship": "real AGE validation; excluded from the promoted BUD and SEG-soma training corpora; AGE uses synthetic training stacks",
+      "preexisting_transformations": "temporal decimation; ImageJ SIFT registration/crop",
+      "model_exclusions": {
+        "seg-default": {"status": "verified_excluded", "evidence": "the exact retained promoted-source checkpoint predates this 2024 acquisition and its retained producer tree contains no acquisition-name or frame-footprint match"},
+        "seg-soma-default": {"status": "verified_excluded", "evidence": "the exact 98-pair training_data_2025_05_29 corpus contains no acquisition-name or frame-footprint match"},
+        "bud-default": {"status": "verified_excluded", "evidence": "the exact 198-stem setup_ad fine-tuning corpus contains no acquisition-level match and the retained promoted-source checkpoint predates this acquisition"},
+        "age-default": {"status": "pass_by_construction", "evidence": "Pass — experimental source excluded by construction because the promoted AGE model was trained on synthetic stacks."}
+      }
+    }
+  },
+  "movie_specs": [
+    {"movie": "S1", "class": "I", "function": "ClassI_dynamics", "models": [], "algorithms": [], "frame_policy": "all"},
+    {"movie": "S2", "class": "IV", "function": "ClassIV_dynamics", "models": [], "algorithms": [], "frame_policy": "all"},
+    {"movie": "S3", "class": "I", "function": "ClassI_seg_track", "models": ["seg-default", "seg-soma-default"], "algorithms": ["branch.track"], "frame_policy": "all"},
+    {"movie": "S4", "class": "IV", "function": "ClassIV_seg_track", "models": ["seg-default", "seg-soma-default"], "algorithms": ["branch.track"], "frame_policy": "all"},
+    {"movie": "S5", "class": "I", "function": "ClassI_bud", "models": ["bud-default"], "algorithms": [], "frame_policy": "all"},
+    {"movie": "S6", "class": "IV", "function": "ClassIV_bud", "models": ["bud-default"], "algorithms": [], "frame_policy": "all"},
+    {"movie": "S7", "class": "I", "function": "ClassI_age", "models": ["seg-default", "age-default"], "algorithms": [], "frame_policy": "age-valid"},
+    {"movie": "S8", "class": "IV", "function": "ClassIV_age", "models": ["seg-default", "age-default"], "algorithms": [], "frame_policy": "age-valid"},
+    {"movie": "S9", "class": "I+IV", "function": "ClassI_vs_ClassIV_parent_age", "models": ["seg-default", "seg-soma-default", "bud-default", "age-default"], "algorithms": ["branch.track"], "frame_policy": "paired-age-valid"},
+    {"movie": "S10", "class": "IV", "function": "ClassIV_overall_dynamics", "models": ["seg-default", "seg-soma-default", "bud-default", "age-default"], "algorithms": ["branch.track"], "frame_policy": "age-valid"}
+  ]
+}

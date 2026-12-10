@@ -1,0 +1,28 @@
+# Build only from an owner-approved Python 3.10.20 Linux/amd64 base pinned by digest:
+#   docker build --build-arg BASE_IMAGE=python:3.10.20-slim-bookworm@sha256:<digest> ...
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+ENV HOME=/tmp \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONHASHSEED=0 \
+    PYTHONPATH=/opt/branch/src:/opt/branch
+
+WORKDIR /opt/branch
+
+COPY tools/legacy_model_conversion/container/requirements.lock /opt/branch/tools/legacy_model_conversion/container/requirements.lock
+RUN --mount=type=bind,source=wheelhouse,target=/wheelhouse,readonly \
+    python -m pip install --no-cache-dir --no-deps --no-index --find-links=/wheelhouse \
+    --requirement /opt/branch/tools/legacy_model_conversion/container/requirements.lock
+
+COPY src /opt/branch/src
+COPY tools /opt/branch/tools
+
+RUN python /opt/branch/tools/legacy_model_conversion/container/validate_runtime.py
+
+RUN mkdir -p /inputs/legacy_source/models /inputs/configs /output /tmp/torch \
+    && chmod 0555 /opt/branch /opt/branch/src /opt/branch/tools /inputs /inputs/legacy_source /inputs/legacy_source/models /inputs/configs \
+    && chmod 0777 /output /tmp /tmp/torch
+
+USER 65532:65532
+ENTRYPOINT ["python", "-m", "tools.legacy_model_conversion.worker"]

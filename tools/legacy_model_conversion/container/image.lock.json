@@ -1,0 +1,11 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "dependency_lock_path": "tools/legacy_model_conversion/container/requirements.lock",
+  "dependency_lock_sha256": "26253ad26e0a2bc9c6348f257a883853569a29b02ea8c0d601d1ffed7d6565ad",
+  "image_digest": null,
+  "image_reference": null,
+  "platform": "linux/amd64",
+  "schema_version": "branch.model-conversion-image-lock/v1",
+  "status": "pending"
+}

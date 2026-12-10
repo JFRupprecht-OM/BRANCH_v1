@@ -1,0 +1,81 @@
+{
+  "authorization_id": "codex_thread_owner_20260729_local_conversion_v1",
+  "authorizing_principal": "Jean-François Rupprecht",
+  "checkpoint_trust": [
+    {
+      "allow_pickle_deserialization": true,
+      "artifact_id": "mep_20260727_seg_skeleton_resnet50_v1",
+      "sha256": "cb89e319f4ec7482f1ca420a119c6ba40697fe5cb3dadea8e3a49628b5075a5f",
+      "trusted": true
+    },
+    {
+      "allow_pickle_deserialization": true,
+      "artifact_id": "mep_20260727_bud_historical_resnet50_v1",
+      "sha256": "59223183f967c1292ed1ac798ac32d8f69ad8ae47aec3c672dfe16b3e0a54a7c",
+      "trusted": true
+    },
+    {
+      "allow_pickle_deserialization": false,
+      "artifact_id": "mep_20260727_age_weighted_resnet50_v1",
+      "sha256": "a9aba9ed5de8256c9bfa9615f7c79d8459918d1586a23008999763ba1e5ae53d",
+      "trusted": true
+    },
+    {
+      "allow_pickle_deserialization": true,
+      "artifact_id": "mep_20260727_seg_soma_2025_resnet50_v1",
+      "sha256": "e8f55ff0495972df2a8f47ed1c732aca1a16c7383d768377def5107f39fbde66",
+      "trusted": true
+    }
+  ],
+  "evidence": "User authorizations in this thread on 2026-07-29 trust the exact MEP .pth assets, authorize one controlled CPU conversion load with required import shims, approve the private repository-local immutable archive and fixture retention, and name Jean-François Rupprecht as operator; disposable isolation remains unapproved because Docker or an external VM was declined and local tooling is not a process boundary",
+  "isolation": {
+    "approved": false,
+    "dependency_lock_sha256": "26253ad26e0a2bc9c6348f257a883853569a29b02ea8c0d601d1ffed7d6565ad",
+    "image_digest": null,
+    "log_retention": "retain_unique_failed_and_successful_run_records_without_overwrite",
+    "mount_policy": "one_checkpoint_and_individually_hashed_source_files_read_only_plus_one_new_output_directory",
+    "operator": "Jean-François Rupprecht",
+    "platform": "docker_linux_disposable_container",
+    "resource_policy": "network_none_read_only_root_nonroot_cap_drop_all_pids64_cpu2_memory12g_fsize8g_wall3600s"
+  },
+  "legacy_source_execution": {
+    "authorized": true,
+    "scope": "execute_only_the_exact_hashed_legacy_import_shims_inside_the_approved_private_local_conversion_worker"
+  },
+  "local_derived_artifacts": {
+    "authorized": true,
+    "redistribution": "none",
+    "scope": "create_private_local_safetensors_and_validation_records_inside_the_repository_only"
+  },
+  "publication": {
+    "authorized": false,
+    "private_host_policy_id": null,
+    "scope": "no_upload_no_registry_publication_no_public_redistribution"
+  },
+  "recorded_utc": "2026-07-29T06:06:33Z",
+  "retention": {
+    "access_control": "repository_owner_only_windows_acl; git_ignored; no_redistribution",
+    "approved": true,
+    "archive_id": "mep_20260727_repository_local_v1",
+    "object_ids": {
+      "0000Neurons_Code/segmentation_neuron_skeleton/model/model.pth": "mep_20260727_repository_local_v1:objects/0000Neurons_Code/segmentation_neuron_skeleton/model/model.pth@sha256:cb89e319f4ec7482f1ca420a119c6ba40697fe5cb3dadea8e3a49628b5075a5f",
+      "0000Neurons_Code/segmentation_neuron_skeleton/unet_dice/unet_resnet.py": "mep_20260727_repository_local_v1:objects/0000Neurons_Code/segmentation_neuron_skeleton/unet_dice/unet_resnet.py@sha256:7b4800f65d59131acd55b8a55e32201122bd832ec5032732f9676a75e29f0db2",
+      "0000Neurons_Code/segmentation_soma_branche_principale/unet_dice_multi_outputs/unet_resnet.py": "mep_20260727_repository_local_v1:objects/0000Neurons_Code/segmentation_soma_branche_principale/unet_dice_multi_outputs/unet_resnet.py@sha256:7b4800f65d59131acd55b8a55e32201122bd832ec5032732f9676a75e29f0db2",
+      "0000Neurons_Code/segmentation_soma_branche_principale/unet_soma_only_2025_05_29/model/model.pth": "mep_20260727_repository_local_v1:objects/0000Neurons_Code/segmentation_soma_branche_principale/unet_soma_only_2025_05_29/model/model.pth@sha256:e8f55ff0495972df2a8f47ed1c732aca1a16c7383d768377def5107f39fbde66",
+      "0000Neurons_Code/unet_segmentation_public/models/__init__.py": "mep_20260727_repository_local_v1:objects/0000Neurons_Code/unet_segmentation_public/models/__init__.py@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "0000Neurons_Code/unet_segmentation_public/models/unet_resnet.py": "mep_20260727_repository_local_v1:objects/0000Neurons_Code/unet_segmentation_public/models/unet_resnet.py@sha256:46e88695f804ca3f6bfbe00d46e4c03e4409a0918920e871aae984a724566866",
+      "0000Neurons_Expce/age_estimation_64_mse_mask_last_frame_only_weighted/param.json": "mep_20260727_repository_local_v1:objects/0000Neurons_Expce/age_estimation_64_mse_mask_last_frame_only_weighted/param.json@sha256:f77d7af23acec047abaf50f1714cb17f95e03a8b46532198d224f97e9e7eaf91",
+      "0000Neurons_Expce/age_estimation_64_mse_mask_last_frame_only_weighted/states_dicts.pth": "mep_20260727_repository_local_v1:objects/0000Neurons_Expce/age_estimation_64_mse_mask_last_frame_only_weighted/states_dicts.pth@sha256:a9aba9ed5de8256c9bfa9615f7c79d8459918d1586a23008999763ba1e5ae53d",
+      "0000Neurons_Expce/segmentation_new_branches_setup_ad/model.pth": "mep_20260727_repository_local_v1:objects/0000Neurons_Expce/segmentation_new_branches_setup_ad/model.pth@sha256:59223183f967c1292ed1ac798ac32d8f69ad8ae47aec3c672dfe16b3e0a54a7c",
+      "0000Neurons_Expce/segmentation_new_branches_setup_ad/param.json": "mep_20260727_repository_local_v1:objects/0000Neurons_Expce/segmentation_new_branches_setup_ad/param.json@sha256:92a6df5977a8d0b23deecdbf4fc9bbdb78f36e0f00ed238889efa988a4d4434f",
+      "robocopy.log": "mep_20260727_repository_local_v1:objects/robocopy.log@sha256:43d1329aea912aa83f181446caf1e77a816c4d09d478b4bcf35fd2e46a9bd521"
+    },
+    "retention_period": "indefinite; no overwrite or deletion without repository-owner approval"
+  },
+  "schema_version": "branch.model-conversion-authorization/v1",
+  "validation_rights": {
+    "fixture_retention_authorized": true,
+    "local_use_authorized": true,
+    "scope": "read delivered private validation assets and retain private predictions, parity fixtures, and validation records under gitignored data/outputs/model_release only; no upload, redistribution, or Git inclusion"
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "allowed_use": "conversion parity only",
+  "architecture_profile": "seg_historical_resnet50_v1",
+  "artifact_id": "mep_20260727_seg_soma_2025_resnet50_v1",
+  "artifact_version": "1.0.0",
+  "inference_contract": {
+    "alignment_profile": "same_size_zero_pad_v1",
+    "metric_profile": "synthetic_parity_only_v1",
+    "postprocessing_profile": "probability_output_v1",
+    "preprocessing_profile": "legacy_sample_max_v1",
+    "tiling_profile": "legacy_sigmoid_stitch_v1"
+  },
+  "known_blockers": [
+    "exact_2025_source_to_checkpoint_linkage_is_not_established",
+    "independent_evaluation_is_absent",
+    "private_registry_release_is_not_authorized",
+    "no_scientific_promotion_or_production_alias_is_approved"
+  ],
+  "model_contract": {
+    "float_dtype": "float32",
+    "input_channels": 1,
+    "output_activation_location": "in_model_sigmoid",
+    "output_channels": 1,
+    "output_structure": "single_element_list",
+    "spatial_divisibility": 32,
+    "temporal_history": null
+  },
+  "module": "branch.seg",
+  "parity": {
+    "input_seed": 2026072704,
+    "input_shape": [1, 1, 32, 32]
+  },
+  "provisional": true,
+  "role": "soma_segmentation",
+  "schema_version": "branch.legacy-conversion-recipe/v1",
+  "scientific_contract": {
+    "independent_validation": {
+      "classification": "unknown",
+      "evidence": "No independent 2025 soma reference predictions or evaluation set were delivered",
+      "value": null
+    },
+    "promoted": {
+      "classification": "verified",
+      "evidence": "Initial lifecycle decision in BRANCH_MODEL_CONVERSION_PLAN sections 0 and 2.1",
+      "value": false
+    },
+    "source_linkage": {
+      "classification": "unknown",
+      "evidence": "The mounted byte-identical older top-level source is an unpickle compatibility shim, not proven 2025 training source",
+      "value": "unresolved"
+    },
+    "validation_scope": {
+      "classification": "verified",
+      "evidence": "BRANCH_MODEL_CONVERSION_PLAN sections 5.5 and 7.6",
+      "value": "conversion_and_synthetic_parity_only"
+    }
+  },
+  "selection_scope": "conversion_parity_only",
+  "source": {
+    "bundle_fields": [],
+    "byte_size": 591634299,
+    "checkpoint_relative_path": "0000Neurons_Code/segmentation_soma_branche_principale/unet_soma_only_2025_05_29/model/model.pth",
+    "configs": [
+      {
+        "byte_size": 81099,
+        "classification": "verified",
+        "delivery_relative_path": "robocopy.log",
+        "mount_relative_path": "robocopy.log",
+        "sha256": "43d1329aea912aa83f181446caf1e77a816c4d09d478b4bcf35fd2e46a9bd521"
+      }
+    ],
+    "cuda_storage_tag": true,
+    "delivery_id": "mep_20260727_delivery",
+    "duplicates": [],
+    "legacy_class_name": "UNetWithResnet50Encoder",
+    "legacy_import_spelling": "unet_resnet",
+    "loader_policy": "trusted_serialized_module",
+    "serialization_kind": "torch_serialized_module",
+    "sha256": "e8f55ff0495972df2a8f47ed1c732aca1a16c7383d768377def5107f39fbde66",
+    "source_signature": {
+      "model_choice": null,
+      "n_inputs": 1,
+      "n_outputs": 1,
+      "n_steps": null,
+      "sigmoid": true
+    },
+    "source_snapshots": [
+      {
+        "classification": "recorded_but_unverified",
+        "delivery_relative_path": "0000Neurons_Code/segmentation_soma_branche_principale/unet_dice_multi_outputs/unet_resnet.py",
+        "import_spelling": "unet_resnet",
+        "mount_relative_path": "unet_resnet.py",
+        "sha256": "7b4800f65d59131acd55b8a55e32201122bd832ec5032732f9676a75e29f0db2"
+      }
+    ]
+  },
+  "target": {
+    "n_inputs": 1,
+    "n_outputs": 1,
+    "parameter_count": 147801217,
+    "sigmoid": true,
+    "state_entry_count": 414
+  },
+  "tensor_keyspace": "branch.seg.UNetWithResnet50Encoder/v1"
+}

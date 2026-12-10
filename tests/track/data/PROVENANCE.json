@@ -1,0 +1,40 @@
+{
+ "fixtures": [
+  "abrupt_motion",
+  "binary_y",
+  "boundary_tips",
+  "close_tips",
+  "contact_closed_loop",
+  "degenerate_rescale",
+  "dropped_middle_frame",
+  "empty_frame",
+  "equal_lifetime_branches",
+  "full_retraction",
+  "isolated_loop",
+  "junctionless_frame",
+  "noisy_edges",
+  "root_ring",
+  "single_frame",
+  "soma_marked_y",
+  "spurious_spur",
+  "topology_change",
+  "two_bases_one_junction",
+  "two_frame_tip"
+ ],
+ "generated_from": "reference/, unmodified, loaded by path",
+ "source_sha256": {
+  "branchtrack/branchtrack.py": "55150197c19036f3bff2017bd8e8049bc1f311bdd3d8a52660220013a706b3ee",
+  "branchtrack/flow_tracking.py": "8d4bef1923fd3c9b87466257db90463b004e90e4e81491ee143afa9b6c383b57",
+  "branchtrack/graph_handling.py": "2dba80cda80c32fcf05a2371d5a0d16b855c342c8ae6b4e41f4ec96753940efd",
+  "branchtrack/junction_tracking.py": "748bd94a8a452c9045883e5ea9a1c671986aa07e9ee9306afd510baa26bb1730",
+  "branchtrack/structure_based_point_tracking.py": "0434433c905c42de33ab9917dd6680b1e3e7af4c8c12eb17dd2845b8b16bbf3f",
+  "branchtrack/track_branch.py": "7ce4b6f164468ba42e6ea295800830fcd0f0e62a0bbc530f8540e12d72b27f80",
+  "flow_matching/graph_handling/graph_handling.py": "abd26b4f82ed46bc764059de415f30bf86ccbcafdb24537feb6819d6642c643c"
+ },
+ "versions": {
+  "networkx": "3.4.2",
+  "numpy": "1.26.4",
+  "python": "3.10.20",
+  "skan": "0.13.1"
+ }
+}

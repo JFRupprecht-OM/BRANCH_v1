@@ -1,0 +1,131 @@
+{
+ "basis_cost_matrices": [],
+ "basis_error": {
+  "message": "need at least one array to concatenate",
+  "type": "ValueError"
+ },
+ "fixture": "single_frame",
+ "frames": [
+  {
+   "bases": [
+    {
+     "angle": -2.356194490192,
+     "edge_target": [
+      14,
+      14
+     ],
+     "node": [
+      24,
+      24
+     ]
+    },
+    {
+     "angle": 2.356194490192,
+     "edge_target": [
+      14,
+      34
+     ],
+     "node": [
+      24,
+      24
+     ]
+    },
+    {
+     "angle": 0.0,
+     "edge_target": [
+      40,
+      24
+     ],
+     "node": [
+      24,
+      24
+     ]
+    }
+   ],
+   "edges": [
+    [
+     [
+      14,
+      14
+     ],
+     [
+      24,
+      24
+     ],
+     14.142135623731
+    ],
+    [
+     [
+      24,
+      24
+     ],
+     [
+      14,
+      34
+     ],
+     14.142135623731
+    ],
+    [
+     [
+      24,
+      24
+     ],
+     [
+      40,
+      24
+     ],
+     16.0
+    ]
+   ],
+   "n_junctions": 1,
+   "nodes": [
+    [
+     14,
+     14
+    ],
+    [
+     14,
+     34
+    ],
+    [
+     24,
+     24
+    ],
+    [
+     40,
+     24
+    ]
+   ],
+   "tips": [
+    [
+     14,
+     14
+    ],
+    [
+     14,
+     34
+    ],
+    [
+     40,
+     24
+    ]
+   ]
+  }
+ ],
+ "graph_builder": "legacy_to_graph_v0",
+ "has_contact": false,
+ "has_root": false,
+ "produced_by": {
+  "basis_tracks": "branchtrack/junction_tracking.py::reconstruct_tracks(distance_thresh=30, birth_cost=0.3, death_cost=0.3)",
+  "branches": "branchtrack/track_branch.py::get_branches(min_jaccard=0.7, pixel_tolerance=5)",
+  "detections": "reference/branchtrack-copy/.../branchtrack.py::get_tips_and_junctions plus the >4-coordinate basis filter of branchtrack.py:41-46",
+  "graph": "reference/flow_matching/graph_handling/graph_handling.py::to_graph",
+  "tip_tracks": "branchtrack/structure_based_point_tracking.py::reconstruct_tracks(birth_cost=0.7, death_cost=0.7, max_angle=pi/2, max_dist=48)"
+ },
+ "profile": "binary_v1",
+ "shape": [
+  1,
+  48,
+  48
+ ]
+}

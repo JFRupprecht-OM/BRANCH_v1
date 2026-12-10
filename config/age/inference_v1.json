@@ -1,0 +1,9 @@
+{
+  "schema_version": "branch.age.config/v1",
+  "preprocessing": {"profile": "legacy_window_max_v1", "epsilon": 1e-10},
+  "model": {"architecture": "legacy_scalar_unet", "input_channels": 64, "age_classes": 64, "base_channels": 64, "depth": 3, "activation": "relu", "align_corners": true, "pretrained": false},
+  "tiling": {"profile": "minimal_cover_v1", "tile_size": 256, "overlap": 100, "blend_coefficient": 5.0, "batch_size": 1},
+  "inference": {"support_threshold": 0.5, "support_temperature": 1.0, "age_temperature": 1.0, "include_birth_frame_map": true, "include_reverse": false, "include_stability": false, "accumulator_device": "cpu", "probability_block_rows": 128},
+  "training": {"profile": "exact_legacy_scalar", "target_base": "unknown", "age_target_profile": "stored_scalar_v1", "support_rule": "none", "provisional": true, "promoted": false, "selection_scope": "internal_validation_only", "source_independence_verified": false, "crop_size": 256, "batch_size": 1, "learning_rate": 0.0001, "weight_decay": 0.01, "max_steps": 25000, "max_seconds": 3600.0, "validation_interval_steps": 100, "validation_coverage_profile": "nonoverlapping_full_raster_v1", "num_workers": 0, "seed": 0, "gradient_clip_norm": 1.0, "early_stopping_patience": 10, "support_bce_weight": 1.0, "support_dice_weight": 1.0, "age_cross_entropy_weight": 1.0, "expected_age_weight": 0.25},
+  "evaluation": {"bootstrap_repetitions": 2000, "bootstrap_seed": 0, "calibration_bins": 10, "minimum_stratum_pixels": 100}
+}

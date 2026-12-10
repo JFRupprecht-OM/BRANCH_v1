@@ -1,0 +1,147 @@
+{
+  "allowed_use": "private compatibility inference and benchmark validation",
+  "architecture_profile": "seg_historical_resnet50_v1",
+  "artifact_id": "mep_20260727_seg_skeleton_resnet50_v1",
+  "artifact_version": "1.0.0",
+  "inference_contract": {
+    "alignment_profile": "same_size_zero_pad_v1",
+    "metric_profile": "seg_historical_tolerant_jaccard_v1",
+    "postprocessing_profile": "probability_output_v1",
+    "preprocessing_profile": "legacy_divide_255_v1",
+    "tiling_profile": "legacy_sigmoid_stitch_v1"
+  },
+  "known_blockers": [
+    "n15_article_value_0.8125_versus_n34_executable_value_0.704124299363577_requires_owner_ruling",
+    "packaged_prediction_exact_runtime_and_producer_command_are_not_manifested",
+    "no_scientific_promotion_or_production_alias_is_approved"
+  ],
+  "model_contract": {
+    "float_dtype": "float32",
+    "input_channels": 1,
+    "output_activation_location": "in_model_sigmoid",
+    "output_channels": 1,
+    "output_structure": "single_element_list",
+    "spatial_divisibility": 32,
+    "temporal_history": null
+  },
+  "module": "branch.seg",
+  "parity": {
+    "input_seed": 2026072701,
+    "input_shape": [1, 1, 32, 32]
+  },
+  "provisional": false,
+  "role": "skeleton_segmentation",
+  "schema_version": "branch.legacy-conversion-recipe/v1",
+  "scientific_contract": {
+    "article_claim_resolution": {
+      "classification": "unknown",
+      "evidence": "BRANCH_MODEL_CONVERSION_PLAN section 7.3 keeps the n=15 and n=34 claims separate",
+      "value": null
+    },
+    "benchmark_case_count": {
+      "classification": "verified",
+      "evidence": "BRANCH_MEP_DELIVERY_INVENTORY section 4.1 and the 34 common rerun filenames",
+      "value": 34
+    },
+    "benchmark_metric": {
+      "classification": "verified",
+      "evidence": "Executable legacy evaluator characterized in BRANCH_MODEL_CONVERSION_PLAN section 7.3",
+      "value": "historical_asymmetric_10px_tolerant_jaccard"
+    },
+    "inference_batch_size": {
+      "classification": "recorded_but_unverified",
+      "evidence": "Delivered public run_inference.py default; the packaged prediction files have no producer manifest",
+      "value": 5
+    },
+    "inference_blend_coefficient": {
+      "classification": "recorded_but_unverified",
+      "evidence": "Delivered public run_inference.py default and arange-based predict_functions.py",
+      "value": 5.0
+    },
+    "inference_crop_size": {
+      "classification": "recorded_but_unverified",
+      "evidence": "All delivered skeleton inference launchers use crop size 256, but the packaged prediction files have no producer manifest",
+      "value": 256
+    },
+    "inference_margin": {
+      "classification": "recorded_but_unverified",
+      "evidence": "Delivered public run_inference.py default is 40; neighboring legacy launchers also record 128, so the 34-map cross-version gate must confirm this candidate",
+      "value": 40
+    },
+    "packaged_prediction_producer": {
+      "classification": "unknown",
+      "evidence": "Benchmarking_data/test/Unet TIFFs contain no retained producer command or run manifest",
+      "value": null
+    },
+    "preprocessing_profile": {
+      "classification": "verified",
+      "evidence": "Delivered segmentation_neuron_skeleton/unet_dice/script_predict.py SHA-256 20caa116c16a69aaf5818034e97785dc1b1eb9cc5ca28dec3846c0beff853e44 divides the 2-D image by 255.0 and does not apply sample-maximum normalization",
+      "value": "legacy_divide_255_v1"
+    },
+    "promoted": {
+      "classification": "verified",
+      "evidence": "Initial lifecycle decision in BRANCH_MODEL_CONVERSION_PLAN sections 0 and 2.1",
+      "value": false
+    },
+    "training_config": {
+      "classification": "unknown",
+      "evidence": "No skeleton training configuration was delivered",
+      "value": null
+    },
+    "weight_grid": {
+      "classification": "verified",
+      "evidence": "Delivered segmentation_neuron_skeleton/unet_dice/predict_functions.py uses torch.arange and the first coefficient for both axes",
+      "value": "legacy_torch_arange_first_coefficient_both_axes_v1"
+    }
+  },
+  "selection_scope": "private_compatibility_only",
+  "source": {
+    "bundle_fields": [],
+    "byte_size": 591644165,
+    "checkpoint_relative_path": "0000Neurons_Code/segmentation_neuron_skeleton/model/model.pth",
+    "configs": [
+      {
+        "byte_size": 81099,
+        "classification": "verified",
+        "delivery_relative_path": "robocopy.log",
+        "mount_relative_path": "robocopy.log",
+        "sha256": "43d1329aea912aa83f181446caf1e77a816c4d09d478b4bcf35fd2e46a9bd521"
+      }
+    ],
+    "cuda_storage_tag": true,
+    "delivery_id": "mep_20260727_delivery",
+    "duplicates": [
+      "0000Neurons_Code/segmentation_neuron_skeleton/model/model_second.pth",
+      "0000Neurons_Expce/unet_skeleton_second/model/model.pth"
+    ],
+    "legacy_class_name": "UNetWithResnet50Encoder",
+    "legacy_import_spelling": "unet_resnet",
+    "loader_policy": "trusted_serialized_module",
+    "serialization_kind": "torch_serialized_module",
+    "sha256": "cb89e319f4ec7482f1ca420a119c6ba40697fe5cb3dadea8e3a49628b5075a5f",
+    "source_signature": {
+      "model_choice": null,
+      "n_inputs": 1,
+      "n_outputs": 1,
+      "n_steps": null,
+      "sigmoid": true
+    },
+    "source_snapshots": [
+      {
+        "classification": "verified",
+        "delivery_relative_path": "0000Neurons_Code/segmentation_neuron_skeleton/unet_dice/unet_resnet.py",
+        "import_spelling": "unet_resnet",
+        "mount_relative_path": "unet_resnet.py",
+        "sha256": "7b4800f65d59131acd55b8a55e32201122bd832ec5032732f9676a75e29f0db2"
+      }
+    ]
+  },
+  "target": {
+    "n_inputs": 1,
+    "n_outputs": 1,
+    "parameter_count": 147801217,
+    "sigmoid": true,
+    "state_entry_count": 414
+  },
+  "tensor_keyspace": "branch.seg.UNetWithResnet50Encoder/v1"
+}

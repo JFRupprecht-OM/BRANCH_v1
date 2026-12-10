@@ -1,0 +1,4 @@
+config/model_releases/*.json text eol=lf
+tools/zenodo_models/CC-BY-NC-4.0.txt -text
+tools/legacy_model_conversion/container/requirements.lock text eol=lf
+tools/legacy_model_conversion/recipes/*.json text eol=lf

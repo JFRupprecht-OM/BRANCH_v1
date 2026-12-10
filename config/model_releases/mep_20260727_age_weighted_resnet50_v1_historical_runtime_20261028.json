@@ -1,0 +1,220 @@
+{
+  "artifact": {
+    "architecture_profile": "age_historical_resnet50_scalar_v1",
+    "artifact_id": "mep_20260727_age_weighted_resnet50_v1",
+    "artifact_version": "1.0.0",
+    "byte_size": 592466100,
+    "manifest_sha256": "4d02d71e9dbfe3dba2981b1a3dfc7b915a42b6124efb895e313e768987b980f7",
+    "module": "branch.age",
+    "role": "age_estimation",
+    "sha256": "1e50ef8bc74a8acbb1029c9166ce09497c62b689c525f0a3bf7d0f85bc726e95"
+  },
+  "authorization": {
+    "authorization_id": "owner-age-historical-runtime-promotion-20261028-v1",
+    "decision_date": "2026-10-28",
+    "evidence": "Owner's go of 2026-10-28 in the lead session, after the lead had reported AGE-RT (verdict OFFER) and the independent code review (data/outputs/validation_reconciliation/spec_staging_20261028/reviews/age_rt_code_review_am_rt_9.json): \"Go for step 3, the promotion.\" Step 3 was the lead's list: \"promotion as a new release record, committing the code, switching S7-S10, the S9 analysis and napari, and the Zenodo folder\". The owner then answered four scoping questions (AskUserQuestion, about 15:35Z), verbatim, question then selected option and its description: (1) Question: \"What should 'promotion' mean for the historical runtime option (historical_train_bn_b1_v1, class R, 7.25)?\" Selected: \"New default of age-default (Recommended)\": \"age-default runs the historical runtime by default (your D31: 'promote it instead of the currently promoted one'); the current safe runtime stays selectable explicitly to reproduce earlier outputs; same weights, new release record and registry entry.\" (2) Question: \"The code review's minor findings: include their fixes in the promotion change?\" Selected: \"Only what promotion needs\": \"Fix finding 4 (promotion flag and runtime visibility); leave 1-3 recorded as known limits.\" (3) Question: \"The AGE-RT code (six files and the new test module) is still uncommitted. Commit it first as its own scoped commit, so the promotion change starts from a clean, recorded baseline?\" Selected: \"Commit and push now (Recommended)\": \"One local commit 'age: add the historical runtime option historical_train_bn_b1_v1' on feature/branch-model-conversion, pushed to BRANCH_251026 main like the docs.\" (4) Question: \"After promotion, napari and the supplementary-movie configuration follow age-default automatically (D35 said: then switch them). Re-rendering S7-S10 and running the S9 analysis are runs of their own. What should this promotion change include?\" Selected: \"Switch config, no rendering (Recommended)\": \"Update napari's and supplementary_movies.json's texts and evidence to the promoted runtime and lift the D35 hold; re-rendering S7-S10 and the S9 analysis (D16) stay separate decisions.\" Related owner decisions: D24, D31, D34, D35, D36, D37, D44, D46 and D47 (docs/BRANCH_VALIDATION_RECONCILIATION_PLAN.md section 6); this go is recorded as decisions in plan revision 18. At the go of the promotion run (AGE-PROMO, 2026-10-28, round 1 at about 17:45Z; spec/go.json of run 20261028T174415Z_age-promo_01, SHA-256 5283328649ebdf7fed96f9ce175b0cad63a070d2ba6cd151159f4f36394a1bf0), the owner confirmed (AM-PR-S9, AM-PR-3), verbatim, question then selected option and its description: Question: \"AGE-PROMO (round 1 of 3): may it run as frozen? Saying go also confirms three points: (1) the executor edits the listed repository files and adds the listed ones (new release record V2, test modules), left uncommitted, nothing else in the repository; (2) the promoted weights run through the public API in both runtimes; (3) V2 records that you approve the historical runtime as the default of age-default despite class-R (not bitwise) reproduction of the stored outputs and the 31/33 synthetic-reference gap.\" Selected: \"Go, confirm all three (Recommended)\": \"AGE-PROMO runs as frozen: code change, V2, registry, napari guard, bitwise validation on CUDA. About 2-3 h, 20-25 min of GPU, laptop on the charger.\" The owner named the principal, verbatim: Question: \"Whose name goes in the new release record V2 as the principal who authorized the promotion? (The July record names 'Jean-Fran\u00e7ois Rupprecht'.)\" Selected: \"Jean-Fran\u00e7ois Rupprecht\": \"As in the July record, if that is who gives this go.\"",
+    "principal": "Jean-Fran\u00e7ois Rupprecht"
+  },
+  "canonical": {
+    "decision": "promote_historical_runtime_with_documented_provenance_exception",
+    "production_alias": "age-default",
+    "scientifically_promoted": true
+  },
+  "conversion": {
+    "converter_commit": "0e0041bcc3aa0c5ad75dc7444448dc0a65554bd1",
+    "embedded_lifecycle_status": "provisional_internal_validation_only",
+    "exact_tensor_integrity": true,
+    "isolation_image_digest": "sha256:7f1e564aaf087b74d2e0d0abf6a5e7ba058228cf9f326e39ed6f4d3174829591",
+    "legacy_deserialization_in_production": false,
+    "portable_format": "safetensors",
+    "recipe_path": "tools/legacy_model_conversion/recipes/mep_20260727_age_weighted_resnet50_v1.json",
+    "recipe_sha256": "035d3af78e9e8f18fb1fdb43b5f8ee970aa7bdcc9b5eb2f05e25cf01a6d20f63",
+    "run_id": "age-weighted-20260729-001",
+    "strict_loading_parity": true
+  },
+  "historical_reference_validation": {
+    "conclusion": "The retained historical synthetic set has 31 valid current-epoch cases out of 33 and cannot establish numerical equivalence; no replacement references were generated. Through the tester recipe (margin 40, batch 5) the package code of the historical runtime reproduces the first valid case at the recorded reconstruction level (AGE-RT gate G9, CPU replicate); the public runtime (margin 100, batch 1) is reported descriptively. The owner accepts this provenance gap for the promoted historical runtime.",
+    "coverage_audit_id": "age-reference-coverage-20260729-001",
+    "coverage_audit_sha256": "a23a317be17360d61e1a55a6b2a41c2d0437901e30b47594e170849c0ae7ae19",
+    "current_duplicate_directories": [
+      11,
+      32
+    ],
+    "delivered_33_case_metric": 0.0753770717250928,
+    "delivered_metric_recomputable_from_retained_references": false,
+    "exact_historical_reproduction": false,
+    "excluded_stale_directories": [
+      6,
+      25
+    ],
+    "expected_case_count": 33,
+    "generated_replacement_references": false,
+    "historical_tester_first_case_maximum_absolute_discrepancy": 0.005005776882171631,
+    "historical_tester_first_case_mean_absolute_discrepancy": 0.00014695337449666113,
+    "locked_atol": 1e-06,
+    "locked_rtol": 1e-05,
+    "missing_case_count": 2,
+    "missing_case_ids": [
+      "14_2024_06_12_13_22_35_base_state_new_branches_age_branch_id_0_64.tif",
+      "45_2024_06_12_14_41_24_base_state_new_branches_age_branch_id_3_64.tif"
+    ],
+    "owner_approved_provenance_exception": true,
+    "safe_runtime_first_case_maximum_absolute_discrepancy": 1.089104175567627,
+    "safe_runtime_first_case_mean_absolute_discrepancy": 0.24209147691726685,
+    "transfer_audit_id": "age-transfer-forensics-20260729-001",
+    "transfer_audit_sha256": "770b30a29b40ca408bf9243e97b9e48cebe6654f6a7639a3e7359182573704d2",
+    "valid_current_epoch_case_count": 31
+  },
+  "historical_runtime_validation": {
+    "a1_report_sha256": "d0efb8d8875a82812e2c4727f1a728dfa7d91a7e2c6260ee29aab077158eca48",
+    "a1_run_id": "20261026T150202Z_d10-a1a4-age_01",
+    "absolute_difference_to_p1": 0.0003180946018686015,
+    "age_hr_checksums_sha256": "72e7aaf2cf5fe070ddef0eb13934fae3ed412c518431de75c12e3e5d8995b143",
+    "age_hr_report_sha256": "7ac092983766f72e7ce0550fc40e3fae2c221081b9ff2b7f0590a56403a16edf",
+    "age_hr_run_id": "20261027T074314Z_d30-age-hr-runtime_01",
+    "age_hr_spec_sha256": "45b94e7b4466b8213a10692da1a6ecfb646f22b36bd6d5a16f39150a6340dc1c",
+    "age_rt_checksums_sha256": "3764e373ec23e9a6a4be6fa098446210071ce1b3c3cc54929bc843714d800903",
+    "age_rt_go_sha256": "02c3ec4975f9acbc807836d2bba8d5c98901a054aeef2f1992c79cb20faaad60",
+    "age_rt_lead_notes_sha256": "758bd46bd406f9d0859688a0da3d823daa6828ad1938b71c6458be572e2481e8",
+    "age_rt_owner_ruling": "D47",
+    "age_rt_report_sha256": "d90b9c7e374670c43218721c90a3025eb33b02bb0b9c05b4d801b33eefa768b7",
+    "age_rt_run_id": "20261028T091339Z_d34-age-rt_01",
+    "age_rt_spec_sha256": "9aa164e97d3efb27b043eaf381019960bc1b593fe23e07ca41b10a5c038f8875",
+    "age_rt_verdict": "OFFER",
+    "bitwise_identical_to_age_hr_e3": true,
+    "class": "R",
+    "class_definition": "AGE-HR frozen criteria: per movie (a) mean |delta| <= 0.064 frames, (b) p99 |delta| <= 0.64 frames, (c) fraction of D_T with |delta| > 1 frame <= 0.001, (d) validity disagreements <= 0.001 of D_T, (e) |delta age_category_mae| <= 0.10 frames; pooled (f) |delta age_category_mae| <= 0.05 frames",
+    "code_commit": "a3421039188438134acf53157643fead4c133ef9",
+    "code_review_sha256": "e92010f97e0bb68762106d4229e38235f3ca2000660776f33cbed57a1a8be10b",
+    "contract_kind": "historical_runtime_reproduces_stored_outputs_class_r_not_bitwise",
+    "historical_numerical_equivalence_claimed": false,
+    "historical_runtime_age_category_mae": 7.254728430338982,
+    "locked_tolerance_allclose": false,
+    "metric_of_record": "age_category_mae, native_legacy block on D_T = truth[63:] > 0 (3,773,550 pixels over the ten cohort movies), in frames",
+    "movie_count": 10,
+    "movies_passing_all_sub_criteria": 10,
+    "owner_approved_despite_non_bitwise_reproduction": true,
+    "p1_age_category_mae": 7.254410335737114,
+    "platform": "Windows 11; Python 3.10.20; torch 2.5.1+cu121; CUDA 12.1; cuDNN 90100; Quadro RTX 5000 (capability 7.5)",
+    "repeat_bitwise_identical": true,
+    "safe_runtime_age_category_mae": 18.676517977140364,
+    "safe_runtime_unchanged_bitwise": true,
+    "synthetic_public_runtime_cuda_max_abs": 0.9779504500329494,
+    "synthetic_public_runtime_cuda_mean_abs": 0.1105052003934221,
+    "synthetic_tester_recipe_cpu_max_abs": 0.005000591278076172,
+    "synthetic_tester_recipe_cpu_mean_abs": 0.00014692982203877306,
+    "synthetic_tester_recipe_cuda_max_abs": 0.005005776882171631,
+    "synthetic_tester_recipe_cuda_mean_abs": 0.00014695337559428385,
+    "truth_source": "TRACK-derived sparse truth (flow_track_opened_skel/sparse_age.tif), not independent annotation (D19)",
+    "validation_run_manifest_id": "20261028t091339z_d34-age-rt_01",
+    "voxels_compared": 2845200661,
+    "voxels_differing_from_age_hr_e3": 0
+  },
+  "inference_contract": {
+    "alignment_profile": "source_frame_i_plus_63_v1",
+    "batchnorm": "batch_statistics_per_forward_no_running_update",
+    "dummy_forward": false,
+    "input_contract": "uint8 TYX movie (validated); 64 consecutive membrane-signal frames per prediction; other input dtypes follow NumPy promotion of the literal normalization and are not validated",
+    "margin_px": 100,
+    "model_mode": "eval_flags_with_per_forward_batch_statistics",
+    "normalization": "legacy_data_treatment_float64",
+    "output_contract": "one float32 stored-scalar TYX plane per 64-frame window; plane i describes source frame i+63",
+    "padding": "zero_bottom_right",
+    "runtime_config_class": "branch.age.config.HistoricalRuntimeConfig",
+    "runtime_config_sha256": "785f7f1a96580ac7a812b5d448e58f796d98b59b85d4443b06c968a572f180f7",
+    "runtime_profile": "historical_train_bn_b1_v1",
+    "stitching": "unnormalized_sigmoid_sum",
+    "stitching_coefficient": 5,
+    "supported_devices": [
+      "cpu",
+      "cuda_when_available"
+    ],
+    "temporal_directions": [
+      "forward"
+    ],
+    "tile_batch_size": 1,
+    "tile_size_px": 256,
+    "tiling": "legacy_ceil_geometry",
+    "validated_device": "cuda",
+    "value_sources": {
+      "batchnorm": "the historical scripts never called eval() (AGE-HR spec draft.conventions 'BatchNorm mode'); torch.func.functional_call with running_mean and running_var None in eval mode, src/branch/age/inference.py:300-316; src/branch/age/config.py:328",
+      "dummy_forward": "predict_functions.py:24-31 runs one zero tile only to read the output geometry (:45-69); with per-forward statistics it cannot change any output (AGE-RT test 15, E3 characterization); src/branch/age/config.py:332",
+      "margin_px": "readme_age.md 2025-01 copy :19 ('-ma 100'); geometry predict_functions.py:10-19; src/branch/age/config.py:325",
+      "normalization": "generator.py data_treatment :49-51 (x/255.0, x/(max+1e-10), float64 for uint8/float64 input); src/branch/age/preprocessing.py legacy_data_treatment; src/branch/age/config.py:330",
+      "padding": "predict_functions.py:21-22 (float32 zero buffer, window at [:h,:w]); src/branch/age/inference.py:368-369; src/branch/age/config.py:329",
+      "runtime_profile": "AM-RT-S4 (owner-approved name); src/branch/age/config.py:307 and :323",
+      "stitching": "predict_functions.py:112-122 and sigmoid_weight_img :142-170 (arange ramp with trim, count > 1 -> 4, unnormalized row-major sum), crop :137-138; src/branch/age/inference.py:255-297 and :395-413; src/branch/age/config.py:331",
+      "stitching_coefficient": "segmentation_run_inference.py 2025-01-09 copy :37 (-cf default int 5; the movie command passes none); src/branch/age/config.py:326",
+      "tile_batch_size": "readme_age.md 2025-01 copy :19 ('-bs 1'); the script default 5 is not used; src/branch/age/config.py:327",
+      "tile_size_px": "segmentation_run_inference.py 2025-01-09 copy :34 (-cs default 256); src/branch/age/config.py:324"
+    }
+  },
+  "known_limits": {
+    "review_finding_1_refusal_test": "tests/age/test_historical_runtime.py test 13 asserts only exit status 2 for the refused --model, --checkpoint, --reverse, --stability and --config invocations; each would also exit 2 for another reason, so the test cannot detect the loss of those refusals (independent code review, finding 1; left as a known limit by the owner on 2026-10-28).",
+    "review_finding_2_shared_predictor_concurrency": "torch.func.functional_call swaps every BatchNorm running_mean and running_var of the shared model to None on entry to each historical forward and restores the values it saw on exit (src/branch/age/inference.py:300-316). Two inferences on one loaded model must never overlap: if a second historical forward starts while the first is running, it saves None; when the first exits, the loaded statistics come back while the second is still running, so the second continues with running statistics and returns a wrong output with no error, and the model is left with its running statistics removed, so later safe-runtime forwards on that predictor are wrong too; a safe-runtime forward overlapping a historical one would silently use batch statistics. The napari AGE dock guards against overlapping runs (owner decision D58: Run stays disabled while a run or its inner inference thread is alive); callers outside napari that share one loaded model across threads remain unguarded, and a library-level guard would be a separate, later change (independent code review, finding 2; known limit).",
+    "review_finding_3_normalization_dtype": "HistoricalRuntimeConfig.normalization records legacy_data_treatment_float64, but legacy_data_treatment follows NumPy promotion, so float32 and float16 movies are normalized in float32 and float16; only uint8 movies and the float64 synthetic window were validated (finding 3; known limit)."
+  },
+  "model_contract": {
+    "architecture_profile": "age_historical_resnet50_scalar_v1",
+    "float_dtype": "float32",
+    "input_channels": 64,
+    "output_activation": "linear_output",
+    "output_channels": 1,
+    "output_structure": "single_tensor",
+    "parameter_count": 148035073,
+    "state_entry_count": 414,
+    "temporal_history": 64
+  },
+  "provenance": {
+    "delivery_id": "mep_20260727_delivery",
+    "parameter_record_path": "0000Neurons_Expce/age_estimation_64_mse_mask_last_frame_only_weighted/param.json",
+    "parameter_record_sha256": "f77d7af23acec047abaf50f1714cb17f95e03a8b46532198d224f97e9e7eaf91",
+    "retained_source_archive_id": "mep_20260727_repository_local_v1",
+    "source_checkpoint_byte_size": 1778015770,
+    "source_checkpoint_path": "0000Neurons_Expce/age_estimation_64_mse_mask_last_frame_only_weighted/states_dicts.pth",
+    "source_checkpoint_sha256": "a9aba9ed5de8256c9bfa9615f7c79d8459918d1586a23008999763ba1e5ae53d",
+    "source_snapshot_path": "0000Neurons_Code/unet_segmentation_public/models/unet_resnet.py",
+    "source_snapshot_sha256": "46e88695f804ca3f6bfbe00d46e4c03e4409a0918920e871aae984a724566866"
+  },
+  "publication": {
+    "allowed_redirect_hosts": [],
+    "cache_resolution": "content_addressed",
+    "checksum_verification": "sha256_and_embedded_manifest",
+    "fetch_command": "python -m branch.models fetch mep_20260727_age_weighted_resnet50_v1",
+    "local_cache_supported": true,
+    "missing_requirements": [
+      "D37 Zenodo-ready folder of the four promoted models (layout D46) not yet prepared; the owner uploads it",
+      "LICENSE file (CC BY-NC 4.0, D44) not yet attached to a published location",
+      "registry URL and redirect hosts stay null until an owner-approved published location exists"
+    ],
+    "remote_publication": "owner_blocked",
+    "url": null
+  },
+  "remaining_risks": [
+    "Real-movie validation truth is TRACK-derived sparse truth that embeds the old skeleton and soma lineage, not independent annotation; the independent-annotation half of A1 stays open (D19).",
+    "A3 style-dependence hypothesis: the GAN painter behind the synthetic training set may have been trained on real 2023 frames of the cohort acquisitions.",
+    "Outputs depend on batch composition and the tile grid: each 256-pixel tile is normalized by its own BatchNorm statistics; tile size, margin and batch size are locked; batch 5 changed movie outputs by a mean of 10.4 frames in AGE-HR (E4, class P); cropping or padding a movie differently changes its predictions everywhere.",
+    "Not a bitwise or locked-tolerance reproduction of the stored historical outputs: mean absolute difference about 0.011 frames over all voxels, and allclose (rtol 1e-5, atol 1e-6) fails on 95.9 % of voxels; the residual is attributed to the unrecorded historical platform (hypothesis).",
+    "Bitwise reproducibility is platform-pinned (Windows 11, Python 3.10.20, torch 2.5.1+cu121, CUDA 12.1, cuDNN 90100, Quadro RTX 5000); CPU and CUDA results differ (maximum 0.0929 frames on 30 diagnostic planes).",
+    "Forward age only: reverse survival and stability are refused under this runtime and remain available only by selecting safe_eval_minimal_cover_v1 explicitly.",
+    "The historical recipe is emulated from code and a documented command (readme_age.md, 2025-01), not from a run log.",
+    "Only uint8 movies and the float64 synthetic window are validated; estimate_memory_bytes does not cover this runtime (about 64 x padded height x padded width x 4 bytes per window plus the float64 window).",
+    "The artificial target base remains unknown (D3), the one-based display conversion is diagnostic, and the scalar model has no newborn-support head.",
+    "Only 31 of 33 frozen synthetic historical cases retain valid current-epoch references, the delivered 33-case metric cannot be recomputed, and the synthetic check covers only the first valid case through the tester recipe (margin 40, batch 5), not the 33-case reproduction (D41).",
+    "The ten-movie cohort has eight sessions, three of them Class I; intervals are coarse, the cohort is not a held-out set, frames are at a nominal 60 s and Class I movies are uncalibrated.",
+    "Source independence is not verified, the exact historical producer, CUDA and framework provenance remain incomplete, and that the historical run loaded the delivered checkpoint is supported, not proven.",
+    "Remote publication remains owner-blocked: the D37 Zenodo folder is pending, CC BY-NC 4.0 applies to the Zenodo model folders (D44), and the licence and endpoint of data and movies stay open (D22)."
+  ],
+  "schema_version": "branch.age-model-promotion/v2",
+  "superseded_release": {
+    "authorization_id": "owner-age-stabilized-runtime-promotion-20260731-v1",
+    "contract_kind": "new_stabilized_runtime_not_historical_reproduction",
+    "historical_numerical_equivalence_claimed": false,
+    "release_record": "model_releases/mep_20260727_age_weighted_resnet50_v1.json",
+    "release_record_sha256": "0d0c5972695d5272de3d6984a913ff879d29e2cbdcae81791fdac7c272a2b874",
+    "runtime_profile": "safe_eval_minimal_cover_v1",
+    "selection_scope": "superseded_stabilized_runtime_selected_explicitly",
+    "status": "superseded_as_default_selectable_explicitly_to_reproduce_earlier_outputs",
+    "validation_run_manifest_id": "age-stabilized-runtime-owner-exception-20260731-v1"
+  }
+}

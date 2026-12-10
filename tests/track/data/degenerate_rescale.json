@@ -1,0 +1,212 @@
+{
+ "basis_cost_matrices": [
+  {
+   "cols": [
+    0
+   ],
+   "rows": [
+    0
+   ],
+   "shape": [
+    1,
+    1
+   ],
+   "values": [
+    0.0
+   ]
+  }
+ ],
+ "basis_track_count": 2,
+ "fixture": "degenerate_rescale",
+ "frames": [
+  {
+   "bases": [
+    {
+     "angle": 0.0,
+     "edge_target": [
+      40,
+      24
+     ],
+     "node": [
+      20,
+      24
+     ]
+    }
+   ],
+   "edges": [
+    [
+     [
+      20,
+      21
+     ],
+     [
+      20,
+      24
+     ],
+     3.0
+    ],
+    [
+     [
+      20,
+      24
+     ],
+     [
+      20,
+      27
+     ],
+     3.0
+    ],
+    [
+     [
+      20,
+      24
+     ],
+     [
+      40,
+      24
+     ],
+     20.0
+    ]
+   ],
+   "n_junctions": 1,
+   "nodes": [
+    [
+     20,
+     21
+    ],
+    [
+     20,
+     24
+    ],
+    [
+     20,
+     27
+    ],
+    [
+     40,
+     24
+    ]
+   ],
+   "tips": [
+    [
+     20,
+     21
+    ],
+    [
+     20,
+     27
+    ],
+    [
+     40,
+     24
+    ]
+   ]
+  },
+  {
+   "bases": [
+    {
+     "angle": 0.0,
+     "edge_target": [
+      40,
+      24
+     ],
+     "node": [
+      20,
+      24
+     ]
+    }
+   ],
+   "edges": [
+    [
+     [
+      20,
+      21
+     ],
+     [
+      20,
+      24
+     ],
+     3.0
+    ],
+    [
+     [
+      20,
+      24
+     ],
+     [
+      20,
+      27
+     ],
+     3.0
+    ],
+    [
+     [
+      20,
+      24
+     ],
+     [
+      40,
+      24
+     ],
+     20.0
+    ]
+   ],
+   "n_junctions": 1,
+   "nodes": [
+    [
+     20,
+     21
+    ],
+    [
+     20,
+     24
+    ],
+    [
+     20,
+     27
+    ],
+    [
+     40,
+     24
+    ]
+   ],
+   "tips": [
+    [
+     20,
+     21
+    ],
+    [
+     20,
+     27
+    ],
+    [
+     40,
+     24
+    ]
+   ]
+  }
+ ],
+ "graph_builder": "legacy_to_graph_v0",
+ "has_contact": false,
+ "has_root": false,
+ "mapped_bases_per_pair": [
+  0
+ ],
+ "produced_by": {
+  "basis_tracks": "branchtrack/junction_tracking.py::reconstruct_tracks(distance_thresh=30, birth_cost=0.3, death_cost=0.3)",
+  "branches": "branchtrack/track_branch.py::get_branches(min_jaccard=0.7, pixel_tolerance=5)",
+  "detections": "reference/branchtrack-copy/.../branchtrack.py::get_tips_and_junctions plus the >4-coordinate basis filter of branchtrack.py:41-46",
+  "graph": "reference/flow_matching/graph_handling/graph_handling.py::to_graph",
+  "tip_tracks": "branchtrack/structure_based_point_tracking.py::reconstruct_tracks(birth_cost=0.7, death_cost=0.7, max_angle=pi/2, max_dist=48)"
+ },
+ "profile": "binary_v1",
+ "shape": [
+  2,
+  48,
+  48
+ ],
+ "tip_error": {
+  "message": "zero-size array to reduction operation maximum which has no identity",
+  "type": "ValueError"
+ }
+}

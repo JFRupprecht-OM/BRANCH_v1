@@ -1,0 +1,144 @@
+{
+  "artifact": {
+    "architecture_profile": "age_historical_resnet50_scalar_v1",
+    "artifact_id": "mep_20260727_age_weighted_resnet50_v1",
+    "artifact_version": "1.0.0",
+    "byte_size": 592466100,
+    "manifest_sha256": "4d02d71e9dbfe3dba2981b1a3dfc7b915a42b6124efb895e313e768987b980f7",
+    "module": "branch.age",
+    "role": "age_estimation",
+    "sha256": "1e50ef8bc74a8acbb1029c9166ce09497c62b689c525f0a3bf7d0f85bc726e95"
+  },
+  "authorization": {
+    "authorization_id": "owner-age-stabilized-runtime-promotion-20260731-v1",
+    "decision_date": "2026-07-31",
+    "evidence": "Repository-owner instruction in this Codex thread explicitly promotes the safe eval-mode, minimal-cover portable AGE runtime despite material historical numerical non-equivalence and defines it as a new stabilized runtime contract rather than an exact reproduction.",
+    "principal": "Jean-Fran\u00e7ois Rupprecht"
+  },
+  "canonical": {
+    "decision": "promote_safe_stabilized_runtime_with_documented_provenance_exception",
+    "production_alias": "age-default",
+    "scientifically_promoted": true
+  },
+  "conversion": {
+    "converter_commit": "0e0041bcc3aa0c5ad75dc7444448dc0a65554bd1",
+    "embedded_lifecycle_status": "provisional_internal_validation_only",
+    "exact_tensor_integrity": true,
+    "isolation_image_digest": "sha256:7f1e564aaf087b74d2e0d0abf6a5e7ba058228cf9f326e39ed6f4d3174829591",
+    "legacy_deserialization_in_production": false,
+    "portable_format": "safetensors",
+    "recipe_path": "tools/legacy_model_conversion/recipes/mep_20260727_age_weighted_resnet50_v1.json",
+    "recipe_sha256": "035d3af78e9e8f18fb1fdb43b5f8ee970aa7bdcc9b5eb2f05e25cf01a6d20f63",
+    "run_id": "age-weighted-20260729-001",
+    "strict_loading_parity": true
+  },
+  "historical_reference_validation": {
+    "conclusion": "The retained historical set has 31 valid current-epoch cases out of 33 and cannot establish numerical equivalence. No replacement references were generated. The owner accepts both this provenance gap and the observed material non-equivalence for the separately defined stabilized runtime contract.",
+    "coverage_audit_id": "age-reference-coverage-20260729-001",
+    "coverage_audit_sha256": "a23a317be17360d61e1a55a6b2a41c2d0437901e30b47594e170849c0ae7ae19",
+    "current_duplicate_directories": [
+      11,
+      32
+    ],
+    "delivered_33_case_metric": 0.0753770717250928,
+    "delivered_metric_recomputable_from_retained_references": false,
+    "exact_historical_reproduction": false,
+    "excluded_stale_directories": [
+      6,
+      25
+    ],
+    "expected_case_count": 33,
+    "generated_replacement_references": false,
+    "historical_tester_first_case_maximum_absolute_discrepancy": 0.005005776882171631,
+    "historical_tester_first_case_mean_absolute_discrepancy": 0.00014695337449666113,
+    "locked_atol": 1e-06,
+    "locked_rtol": 1e-05,
+    "missing_case_count": 2,
+    "missing_case_ids": [
+      "14_2024_06_12_13_22_35_base_state_new_branches_age_branch_id_0_64.tif",
+      "45_2024_06_12_14_41_24_base_state_new_branches_age_branch_id_3_64.tif"
+    ],
+    "owner_approved_provenance_exception": true,
+    "safe_runtime_first_case_maximum_absolute_discrepancy": 1.089104175567627,
+    "safe_runtime_first_case_mean_absolute_discrepancy": 0.24209147691726685,
+    "transfer_audit_id": "age-transfer-forensics-20260729-001",
+    "transfer_audit_sha256": "770b30a29b40ca408bf9243e97b9e48cebe6654f6a7639a3e7359182573704d2",
+    "valid_current_epoch_case_count": 31
+  },
+  "inference_contract": {
+    "alignment_profile": "source_frame_i_plus_63_v1",
+    "batch_size": 1,
+    "input_contract": "float32_or_integer_TYX_movie; 64 consecutive membrane-signal frames per prediction",
+    "model_mode": "eval",
+    "output_contract": "one float32 stored-scalar TYX plane per 64-frame window; plane i describes source frame i+63",
+    "overlap_px": 100,
+    "padding": "reflect",
+    "preprocessing_profile": "legacy_window_max_v1",
+    "runtime_profile": "safe_eval_minimal_cover_v1",
+    "stitching_coefficient": 5,
+    "supported_devices": [
+      "cpu",
+      "cuda_when_available"
+    ],
+    "tile_size_px": 256,
+    "tiling_profile": "minimal_cover_v1"
+  },
+  "model_contract": {
+    "architecture_profile": "age_historical_resnet50_scalar_v1",
+    "float_dtype": "float32",
+    "input_channels": 64,
+    "output_activation": "linear_output",
+    "output_channels": 1,
+    "output_structure": "single_tensor",
+    "parameter_count": 148035073,
+    "state_entry_count": 414,
+    "temporal_history": 64
+  },
+  "provenance": {
+    "delivery_id": "mep_20260727_delivery",
+    "parameter_record_path": "0000Neurons_Expce/age_estimation_64_mse_mask_last_frame_only_weighted/param.json",
+    "parameter_record_sha256": "f77d7af23acec047abaf50f1714cb17f95e03a8b46532198d224f97e9e7eaf91",
+    "retained_source_archive_id": "mep_20260727_repository_local_v1",
+    "source_checkpoint_byte_size": 1778015770,
+    "source_checkpoint_path": "0000Neurons_Expce/age_estimation_64_mse_mask_last_frame_only_weighted/states_dicts.pth",
+    "source_checkpoint_sha256": "a9aba9ed5de8256c9bfa9615f7c79d8459918d1586a23008999763ba1e5ae53d",
+    "source_snapshot_path": "0000Neurons_Code/unet_segmentation_public/models/unet_resnet.py",
+    "source_snapshot_sha256": "46e88695f804ca3f6bfbe00d46e4c03e4409a0918920e871aae984a724566866"
+  },
+  "publication": {
+    "allowed_redirect_hosts": [],
+    "cache_resolution": "content_addressed",
+    "checksum_verification": "sha256_and_embedded_manifest",
+    "fetch_command": "python -m branch.models fetch mep_20260727_age_weighted_resnet50_v1",
+    "local_cache_supported": true,
+    "missing_requirements": [
+      "owner-approved HTTPS hosting endpoint",
+      "owner-approved credential policy",
+      "artifact upload authorization"
+    ],
+    "remote_publication": "owner_blocked",
+    "url": null
+  },
+  "remaining_risks": [
+    "The safe eval-mode minimal-cover runtime is materially numerically non-equivalent to retained historical outputs and must not be described as an exact historical reproduction.",
+    "Only 31 of 33 frozen historical cases retain valid current-epoch references; the two missing outputs were never generated and were not replaced.",
+    "The delivered aggregate metric covers 33 cases but cannot be recomputed or decomposed from the retained 31-case reference set.",
+    "The artificial target base remains unknown, so one-based display conversion is diagnostic rather than independently established biology.",
+    "The scalar model has no newborn-support head or verified support rule.",
+    "Source independence is not verified because available real sparse labels are TRACK-derived.",
+    "Exact historical producer, CUDA, framework, padding, tiling, and BatchNorm runtime provenance remains incomplete.",
+    "Retained production AGE outputs have unresolved model-lineage and runtime provenance."
+  ],
+  "schema_version": "branch.age-model-promotion/v1",
+  "stabilized_runtime_validation": {
+    "contract_kind": "new_stabilized_runtime_not_historical_reproduction",
+    "exact_tensor_integrity": true,
+    "historical_numerical_equivalence_claimed": false,
+    "legacy_deserialization_in_production": false,
+    "model_mode": "eval",
+    "owner_approved_despite_material_non_equivalence": true,
+    "preprocessing_profile": "legacy_window_max_v1",
+    "strict_same_runtime_loading_parity": true,
+    "tiling_profile": "minimal_cover_v1"
+  }
+}

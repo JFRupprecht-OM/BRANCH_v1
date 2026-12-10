@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=40.8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "branch-method"
+version = "0.1.0"
+description = "Conservative, modular implementation of the BRANCH method"
+# The canonical environment pins Python 3.10 and tests/shared/test_environment.py
+# asserts it, so the previous ">=3.8" was never true of a supported install.
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "scipy",
+    "scikit-image",
+    "tifffile",
+    "torch",
+    "torchvision",
+    "safetensors==0.8.0",
+    # branch.track builds a NetworkX graph per frame from a skan path
+    # decomposition of the skeleton, then solves frame-to-frame assignment with
+    # networkx's min-cost flow. Both are pinned exactly rather than bounded,
+    # because the tracker truncates its costs to ~1000 integer levels and the
+    # network simplex returns an arbitrary optimum among the ties that creates:
+    # which optimum, and therefore which tracks, depends on the solver version
+    # and on skan's path enumeration order. See
+    # docs/BRANCH_TRACK_IMPLEMENTATION_PLAN.md sections 0.5 and C.10.
+    #
+    # Verified 2026-07-27 in a disposable clone of the branch environment: this
+    # pair installs additively (skan pulls numba 0.66.0, llvmlite 0.48.0,
+    # openpyxl 3.1.5, et-xmlfile 2.0.0) and moves nothing in the scientific
+    # stack -- scipy 1.11.4, numpy 1.26.4, scikit-image 0.22.0 and
+    # torch 2.5.1+cu121 are unchanged and CUDA stays available. The full suite
+    # ran 515 tests OK with 1 skip there, matching the pre-install baseline,
+    # and the SEG topology-oracle test passed rather than skipping.
+    "networkx==3.4.2",
+    "skan==0.13.1",
+]
+
+[project.optional-dependencies]
+tutorials = [
+    "ipykernel",
+    "jupyterlab",
+    "matplotlib",
+    "nbclient",
+    "nbformat",
+]
+# Napari is an optional extra, never a runtime dependency of branch.seg or
+# branch.bud. The upper bound is deliberate: releases from 0.8 onward are not
+# installable on the Python 3.10 the canonical environment pins (verified with
+# `pip index versions napari`, which caps at 0.7.1 for this interpreter).
+#
+# scipy is held because branch.seg.metrics and branch.bud.legacy both call
+# scipy.ndimage.distance_transform_edt, which produces the packaged
+# regression-oracle values (65 rejected probes; 752,852 disconnected pairs). An
+# unconstrained resolve upgrades scipy 1.11.4 -> 1.15.3 underneath that oracle.
+# With this pin the resolver leaves scipy, numpy, torch, torchvision,
+# scikit-image and tifffile untouched -- verified by `pip install --dry-run` on
+# 2026-07-25, which then selects napari 0.6.5 and PyQt5 5.15.11.
+napari = [
+    "napari>=0.5,<0.8",
+    "npe2>=0.7",
+    "qtpy>=2.3",
+    "PyQt5>=5.15",
+    "scipy==1.11.4",
+]
+
+[project.entry-points."napari.manifest"]
+branch-method = "branch_napari:napari.yaml"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.package-data]
+branch_napari = ["napari.yaml"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,437 @@
+{
+ "basis_cost_matrices": [
+  {
+   "cols": [
+    0
+   ],
+   "rows": [
+    0
+   ],
+   "shape": [
+    1,
+    1
+   ],
+   "values": [
+    0.0
+   ]
+  },
+  {
+   "cols": [
+    0
+   ],
+   "rows": [
+    0
+   ],
+   "shape": [
+    1,
+    1
+   ],
+   "values": [
+    0.0
+   ]
+  }
+ ],
+ "basis_track_count": 3,
+ "fixture": "root_ring",
+ "frames": [
+  {
+   "bases": [
+    {
+     "angle": 3.14159265359,
+     "edge_target": [
+      20,
+      18
+     ],
+     "node": [
+      37,
+      18
+     ]
+    }
+   ],
+   "edges": [
+    [
+     [
+      20,
+      18
+     ],
+     [
+      37,
+      18
+     ],
+     17.0
+    ],
+    [
+     [
+      20,
+      28
+     ],
+     [
+      40,
+      28
+     ],
+     20.0
+    ],
+    [
+     [
+      20,
+      38
+     ],
+     [
+      40,
+      38
+     ],
+     20.0
+    ],
+    [
+     [
+      37,
+      18
+     ],
+     [
+      40,
+      18
+     ],
+     3.0
+    ],
+    [
+     [
+      40,
+      18
+     ],
+     [
+      40,
+      18
+     ],
+     3.0
+    ]
+   ],
+   "n_junctions": 2,
+   "nodes": [
+    [
+     20,
+     18
+    ],
+    [
+     20,
+     28
+    ],
+    [
+     20,
+     38
+    ],
+    [
+     37,
+     18
+    ],
+    [
+     40,
+     18
+    ],
+    [
+     40,
+     28
+    ],
+    [
+     40,
+     38
+    ]
+   ],
+   "tips": [
+    [
+     20,
+     18
+    ],
+    [
+     20,
+     28
+    ],
+    [
+     20,
+     38
+    ],
+    [
+     40,
+     28
+    ],
+    [
+     40,
+     38
+    ]
+   ]
+  },
+  {
+   "bases": [
+    {
+     "angle": 3.14159265359,
+     "edge_target": [
+      19,
+      18
+     ],
+     "node": [
+      37,
+      18
+     ]
+    }
+   ],
+   "edges": [
+    [
+     [
+      19,
+      18
+     ],
+     [
+      37,
+      18
+     ],
+     18.0
+    ],
+    [
+     [
+      19,
+      28
+     ],
+     [
+      40,
+      28
+     ],
+     21.0
+    ],
+    [
+     [
+      19,
+      38
+     ],
+     [
+      40,
+      38
+     ],
+     21.0
+    ],
+    [
+     [
+      37,
+      18
+     ],
+     [
+      40,
+      18
+     ],
+     3.0
+    ],
+    [
+     [
+      40,
+      18
+     ],
+     [
+      40,
+      18
+     ],
+     3.0
+    ]
+   ],
+   "n_junctions": 2,
+   "nodes": [
+    [
+     19,
+     18
+    ],
+    [
+     19,
+     28
+    ],
+    [
+     19,
+     38
+    ],
+    [
+     37,
+     18
+    ],
+    [
+     40,
+     18
+    ],
+    [
+     40,
+     28
+    ],
+    [
+     40,
+     38
+    ]
+   ],
+   "tips": [
+    [
+     19,
+     18
+    ],
+    [
+     19,
+     28
+    ],
+    [
+     19,
+     38
+    ],
+    [
+     40,
+     28
+    ],
+    [
+     40,
+     38
+    ]
+   ]
+  },
+  {
+   "bases": [
+    {
+     "angle": 3.14159265359,
+     "edge_target": [
+      18,
+      18
+     ],
+     "node": [
+      37,
+      18
+     ]
+    }
+   ],
+   "edges": [
+    [
+     [
+      18,
+      18
+     ],
+     [
+      37,
+      18
+     ],
+     19.0
+    ],
+    [
+     [
+      18,
+      28
+     ],
+     [
+      40,
+      28
+     ],
+     22.0
+    ],
+    [
+     [
+      18,
+      38
+     ],
+     [
+      40,
+      38
+     ],
+     22.0
+    ],
+    [
+     [
+      37,
+      18
+     ],
+     [
+      40,
+      18
+     ],
+     3.0
+    ],
+    [
+     [
+      40,
+      18
+     ],
+     [
+      40,
+      18
+     ],
+     3.0
+    ]
+   ],
+   "n_junctions": 2,
+   "nodes": [
+    [
+     18,
+     18
+    ],
+    [
+     18,
+     28
+    ],
+    [
+     18,
+     38
+    ],
+    [
+     37,
+     18
+    ],
+    [
+     40,
+     18
+    ],
+    [
+     40,
+     28
+    ],
+    [
+     40,
+     38
+    ]
+   ],
+   "tips": [
+    [
+     18,
+     18
+    ],
+    [
+     18,
+     28
+    ],
+    [
+     18,
+     38
+    ],
+    [
+     40,
+     28
+    ],
+    [
+     40,
+     38
+    ]
+   ]
+  }
+ ],
+ "graph_builder": "legacy_to_graph_v0",
+ "has_contact": false,
+ "has_root": true,
+ "mapped_bases_per_pair": [
+  0,
+  0
+ ],
+ "produced_by": {
+  "basis_tracks": "branchtrack/junction_tracking.py::reconstruct_tracks(distance_thresh=30, birth_cost=0.3, death_cost=0.3)",
+  "branches": "branchtrack/track_branch.py::get_branches(min_jaccard=0.7, pixel_tolerance=5)",
+  "detections": "reference/branchtrack-copy/.../branchtrack.py::get_tips_and_junctions plus the >4-coordinate basis filter of branchtrack.py:41-46",
+  "graph": "reference/flow_matching/graph_handling/graph_handling.py::to_graph",
+  "tip_tracks": "branchtrack/structure_based_point_tracking.py::reconstruct_tracks(birth_cost=0.7, death_cost=0.7, max_angle=pi/2, max_dist=48)"
+ },
+ "profile": "soma_marked_v1",
+ "shape": [
+  3,
+  56,
+  56
+ ],
+ "tip_error": {
+  "message": "zero-size array to reduction operation maximum which has no identity",
+  "type": "ValueError"
+ }
+}

@@ -1,0 +1,170 @@
+{
+  "allowed_use": "provisional_internal_validation_only",
+  "architecture_profile": "age_historical_resnet50_scalar_v1",
+  "artifact_id": "mep_20260727_age_weighted_resnet50_v1",
+  "artifact_version": "1.0.0",
+  "inference_contract": {
+    "alignment_profile": "source_frame_i_plus_63_v1",
+    "metric_profile": "age_masked_mse_v1",
+    "postprocessing_profile": "scalar_output_v1",
+    "preprocessing_profile": "legacy_window_max_v1",
+    "tiling_profile": "minimal_cover_v1"
+  },
+  "known_blockers": [
+    "target_base_is_unknown",
+    "newborn_support_rule_is_unverified_and_no_support_head_exists",
+    "artificial_corpus_checkpoint_remains_provisional",
+    "real_sparse_labels_are_track_derived_not_source_independent",
+    "no_scientific_promotion_or_production_alias_is_approved"
+  ],
+  "model_contract": {
+    "float_dtype": "float32",
+    "input_channels": 64,
+    "output_activation_location": "linear_output",
+    "output_channels": 1,
+    "output_structure": "single_tensor",
+    "spatial_divisibility": 32,
+    "temporal_history": 64
+  },
+  "module": "branch.age",
+  "parity": {
+    "input_seed": 2026072703,
+    "input_shape": [1, 64, 32, 32]
+  },
+  "provisional": true,
+  "role": "age_estimation",
+  "schema_version": "branch.legacy-conversion-recipe/v1",
+  "scientific_contract": {
+    "age_target_profile": {
+      "classification": "verified",
+      "evidence": "Delivered stored scalar target representation and tracked AGE contract",
+      "value": "stored_scalar_v1"
+    },
+    "batch_size": {
+      "classification": "recorded_but_unverified",
+      "evidence": "Delivered AGE param.json and historical inference settings",
+      "value": 1
+    },
+    "blend_coefficient": {
+      "classification": "adapter_default_not_source_claim",
+      "evidence": "Locked historical AGE inference adapter setting; not represented in checkpoint weights",
+      "value": 5.0
+    },
+    "maximum_age_frames": {
+      "classification": "verified",
+      "evidence": "Tracked AGE temporal-history contract",
+      "value": 64
+    },
+    "overlap": {
+      "classification": "adapter_default_not_source_claim",
+      "evidence": "Locked historical AGE inference adapter setting; not represented in checkpoint weights",
+      "value": 100
+    },
+    "promoted": {
+      "classification": "verified",
+      "evidence": "BRANCH_AGE_MODEL_SELECTION_DECISION and BRANCH_MODEL_CONVERSION_PLAN retain promoted=false",
+      "value": false
+    },
+    "source_independence_verified": {
+      "classification": "verified",
+      "evidence": "Real sparse labels are derived from TRACK outputs",
+      "value": false
+    },
+    "support_ring_footprint": {
+      "classification": "verified",
+      "evidence": "Delivered scalar model has no support head or verified support footprint",
+      "value": null
+    },
+    "support_rule": {
+      "classification": "verified",
+      "evidence": "Delivered scalar model has no support head",
+      "value": "none"
+    },
+    "target_base": {
+      "classification": "unknown",
+      "evidence": "Target-base campaign gate remains unresolved",
+      "value": "unknown"
+    },
+    "tile_size": {
+      "classification": "recorded_but_unverified",
+      "evidence": "Delivered AGE param.json crop_size and tracked historical inference settings",
+      "value": 256
+    },
+    "training_data_path": {
+      "classification": "recorded_but_unverified",
+      "evidence": "Delivered AGE param.json dataroot field points to an unmounted Y drive",
+      "value": "Y:\\0000training_datasets\\age_artificial_data_64last_frame_only\\train"
+    }
+  },
+  "selection_scope": "internal_validation_only",
+  "source": {
+    "bundle_fields": [
+      "model_choice",
+      "n_inputs",
+      "n_outputs",
+      "sigmoid",
+      "model_state_dict",
+      "optimizer_state_dict",
+      "scheduler_state_dict",
+      "train_loss_history",
+      "n_steps"
+    ],
+    "byte_size": 1778015770,
+    "checkpoint_relative_path": "0000Neurons_Expce/age_estimation_64_mse_mask_last_frame_only_weighted/states_dicts.pth",
+    "configs": [
+      {
+        "byte_size": 1139,
+        "classification": "recorded_but_unverified",
+        "delivery_relative_path": "0000Neurons_Expce/age_estimation_64_mse_mask_last_frame_only_weighted/param.json",
+        "mount_relative_path": "param.json",
+        "sha256": "f77d7af23acec047abaf50f1714cb17f95e03a8b46532198d224f97e9e7eaf91"
+      },
+      {
+        "byte_size": 81099,
+        "classification": "verified",
+        "delivery_relative_path": "robocopy.log",
+        "mount_relative_path": "robocopy.log",
+        "sha256": "43d1329aea912aa83f181446caf1e77a816c4d09d478b4bcf35fd2e46a9bd521"
+      }
+    ],
+    "cuda_storage_tag": true,
+    "delivery_id": "mep_20260727_delivery",
+    "duplicates": [],
+    "legacy_class_name": "UNetWithResnet50Encoder",
+    "legacy_import_spelling": "models.unet_resnet",
+    "loader_policy": "weights_only_state_dict_bundle",
+    "serialization_kind": "torch_state_dict_bundle",
+    "sha256": "a9aba9ed5de8256c9bfa9615f7c79d8459918d1586a23008999763ba1e5ae53d",
+    "source_signature": {
+      "model_choice": "resnet",
+      "n_inputs": 64,
+      "n_outputs": 1,
+      "n_steps": 99999,
+      "sigmoid": false
+    },
+    "source_snapshots": [
+      {
+        "classification": "verified",
+        "delivery_relative_path": "0000Neurons_Code/unet_segmentation_public/models/__init__.py",
+        "import_spelling": "models",
+        "mount_relative_path": "models/__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "classification": "verified",
+        "delivery_relative_path": "0000Neurons_Code/unet_segmentation_public/models/unet_resnet.py",
+        "import_spelling": "models.unet_resnet",
+        "mount_relative_path": "models/unet_resnet.py",
+        "sha256": "46e88695f804ca3f6bfbe00d46e4c03e4409a0918920e871aae984a724566866"
+      }
+    ]
+  },
+  "target": {
+    "n_inputs": 64,
+    "n_outputs": 1,
+    "parameter_count": 148035073,
+    "sigmoid": false,
+    "state_entry_count": 414
+  },
+  "tensor_keyspace": "branch.age.HistoricalResNet50Scalar/v1"
+}

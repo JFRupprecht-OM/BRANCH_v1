@@ -1,0 +1,109 @@
+{
+  "artifacts": [
+    {
+      "allowed_redirect_hosts": [],
+      "allowed_use": "canonical portable SEG inference from a verified local cache; remote publication remains owner-blocked",
+      "architecture_profile": "seg_historical_resnet50_v1",
+      "artifact_id": "mep_20260727_seg_skeleton_resnet50_v1",
+      "artifact_version": "1.0.0",
+      "byte_size": 591530604,
+      "lifecycle": {
+        "conversion_validated": true,
+        "converted": true,
+        "disabled": false,
+        "registered": true,
+        "scientifically_promoted": true
+      },
+      "manifest_sha256": "a16d74ce58d844736afbe6991198472421415420aaf5ba01f7b2e6ab25bf6c43",
+      "module": "branch.seg",
+      "production_alias": "seg-default",
+      "release_authorization_id": "owner-seg-promotion-decision2-20260729-v1",
+      "release_record": "model_releases/mep_20260727_seg_skeleton_resnet50_v1.json",
+      "release_record_sha256": "cdfe4e152e2968a9cc56766f71d3dfcc31947e4baf0cdc1082244164e4c76acd",
+      "retained_source_archive_id": "mep_20260727_repository_local_v1",
+      "role": "skeleton_segmentation",
+      "sha256": "2f8992ad245f9dbbc819e4ae7c45669b1e62d01ede4bcb09a901de608759b2a2",
+      "url": null,
+      "validation_run_manifest_id": "seg-pixel-tolerant-functional-audit-20260729-001"
+    },
+    {
+      "allowed_redirect_hosts": [],
+      "allowed_use": "canonical portable 2025 soma inference from a verified local cache; remote publication remains owner-blocked",
+      "architecture_profile": "seg_historical_resnet50_v1",
+      "artifact_id": "mep_20260727_seg_soma_2025_resnet50_v1",
+      "artifact_version": "1.0.0",
+      "byte_size": 591528716,
+      "lifecycle": {
+        "conversion_validated": true,
+        "converted": true,
+        "disabled": false,
+        "registered": true,
+        "scientifically_promoted": true
+      },
+      "manifest_sha256": "a0fe0c386984d080b70c26e8350abdeb83457a9f1047023688ec45b7557b092c",
+      "module": "branch.seg",
+      "production_alias": "seg-soma-default",
+      "release_authorization_id": "owner-promote-2025-soma-20260730-v1",
+      "release_record": "model_releases/mep_20260727_seg_soma_2025_resnet50_v1.json",
+      "release_record_sha256": "9ac9e3d43d6c2a9488d5f7c0057719dd138f8ff9a7387d060bf03494f08f25a6",
+      "retained_source_archive_id": "mep_20260727_repository_local_v1",
+      "role": "soma_segmentation",
+      "sha256": "06a3428557d8f472117f392e2e60bf8d01597b067e1ecd96785b5aa86cd76f40",
+      "url": null,
+      "validation_run_manifest_id": "seg-soma-historical-audit-20260730-002"
+    },
+    {
+      "allowed_redirect_hosts": [],
+      "allowed_use": "canonical AGE inference from a verified local cache with the promoted historical runtime historical_train_bn_b1_v1 (forward age only; reproduces the stored historical outputs at class R, not bitwise); the superseded safe eval-mode minimal-cover runtime stays selectable explicitly to reproduce earlier outputs; remote publication remains owner-blocked",
+      "architecture_profile": "age_historical_resnet50_scalar_v1",
+      "artifact_id": "mep_20260727_age_weighted_resnet50_v1",
+      "artifact_version": "1.0.0",
+      "byte_size": 592466100,
+      "lifecycle": {
+        "conversion_validated": true,
+        "converted": true,
+        "disabled": false,
+        "registered": true,
+        "scientifically_promoted": true
+      },
+      "manifest_sha256": "4d02d71e9dbfe3dba2981b1a3dfc7b915a42b6124efb895e313e768987b980f7",
+      "module": "branch.age",
+      "production_alias": "age-default",
+      "release_authorization_id": "owner-age-historical-runtime-promotion-20261028-v1",
+      "release_record": "model_releases/mep_20260727_age_weighted_resnet50_v1_historical_runtime_20261028.json",
+      "release_record_sha256": "784f9d64b02a2236c2d56a37575f996191a99e1752fe113e372fe5231dcdbfb1",
+      "retained_source_archive_id": "mep_20260727_repository_local_v1",
+      "role": "age_estimation",
+      "sha256": "1e50ef8bc74a8acbb1029c9166ce09497c62b689c525f0a3bf7d0f85bc726e95",
+      "url": null,
+      "validation_run_manifest_id": "20261028t091339z_d34-age-rt_01"
+    },
+    {
+      "allowed_redirect_hosts": [],
+      "allowed_use": "canonical safe eval-mode BUD inference from a verified local cache; the failed functional gate and changed event identities are accepted owner exceptions, and remote publication remains owner-blocked",
+      "architecture_profile": "bud_historical_resnet50_v1",
+      "artifact_id": "mep_20260727_bud_historical_resnet50_v1",
+      "artifact_version": "1.0.0",
+      "byte_size": 591547140,
+      "lifecycle": {
+        "conversion_validated": true,
+        "converted": true,
+        "disabled": false,
+        "registered": true,
+        "scientifically_promoted": true
+      },
+      "manifest_sha256": "06d3ba7493eafd5e4fdf5442edca272fc0821e8e6c628988a796df072c5472d6",
+      "module": "branch.bud",
+      "production_alias": "bud-default",
+      "release_authorization_id": "owner-bud-safe-eval-promotion-20260731-v1",
+      "release_record": "model_releases/mep_20260727_bud_historical_resnet50_v1.json",
+      "release_record_sha256": "073389a592dde50a16d69e88dc6f0bd2ac739a9dc13690d5400511db57c17bef",
+      "retained_source_archive_id": "mep_20260727_repository_local_v1",
+      "role": "historical_bud_detection",
+      "sha256": "e6cff3074fc6b27241e915a3e3927ba3ab2991824a4c4e362847363d4e0bbdd5",
+      "url": null,
+      "validation_run_manifest_id": "bud-eval-functional-analysis-20260731-003"
+    }
+  ],
+  "schema_version": "branch.model-registry/v1"
+}

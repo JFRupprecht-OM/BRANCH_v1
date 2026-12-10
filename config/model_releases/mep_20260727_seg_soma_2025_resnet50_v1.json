@@ -1,0 +1,153 @@
+{
+  "artifact": {
+    "architecture_profile": "seg_historical_resnet50_v1",
+    "artifact_id": "mep_20260727_seg_soma_2025_resnet50_v1",
+    "artifact_version": "1.0.0",
+    "byte_size": 591528716,
+    "manifest_sha256": "a0fe0c386984d080b70c26e8350abdeb83457a9f1047023688ec45b7557b092c",
+    "module": "branch.seg",
+    "role": "soma_segmentation",
+    "sha256": "06a3428557d8f472117f392e2e60bf8d01597b067e1ecd96785b5aa86cd76f40"
+  },
+  "authorization": {
+    "authorization_id": "owner-promote-2025-soma-20260730-v1",
+    "decision_date": "2026-07-30",
+    "evidence": "Repository-owner instruction in this Codex thread explicitly directs promotion of the exact 2025 SOMA INFERENCE model after review of the recovered pipeline and available audits.",
+    "principal": "Jean-Fran\u00e7ois Rupprecht"
+  },
+  "canonical": {
+    "decision": "promote_2025_soma_as_canonical",
+    "production_alias": "seg-soma-default",
+    "scientifically_promoted": true
+  },
+  "conversion": {
+    "converter_commit": "0e0041bcc3aa0c5ad75dc7444448dc0a65554bd1",
+    "embedded_lifecycle_status": "conversion_parity_only_provisional",
+    "exact_tensor_integrity": true,
+    "isolation_image_digest": "sha256:7f1e564aaf087b74d2e0d0abf6a5e7ba058228cf9f326e39ed6f4d3174829591",
+    "legacy_deserialization_in_production": false,
+    "portable_format": "safetensors",
+    "recipe_path": "tools/legacy_model_conversion/recipes/mep_20260727_seg_soma_2025_resnet50_v1.json",
+    "recipe_sha256": "ccc62536329a273f7a84139c6f293fdcee3a648f33f03454f880f36e124e5f26",
+    "run_id": "seg-soma-20260729-001",
+    "strict_loading_parity": true
+  },
+  "inference_contract": {
+    "batch_size": 5,
+    "crop_size_px": 256,
+    "input_contract": "finite real YX image or TYX membrane-intensity movie; every processed frame must have a positive finite sample maximum",
+    "input_role": "membrane_signal",
+    "margin_px": 128,
+    "movie_preprocessing_profile": "legacy_per_frame_sample_max_v1",
+    "output_contract": "float32 TYX in-model-sigmoid soma probability at original spatial size after order-1 resize from the 0.33-scale prediction",
+    "rescale_factor": 0.33,
+    "resize_order": 1,
+    "retained_training_reference_shape": "low_resolution_due_to_training_loop_save_bug",
+    "sample_max_normalization": true,
+    "stitching_coefficient": 5,
+    "supported_devices": [
+      "cpu",
+      "cuda_when_available"
+    ],
+    "training_reference_preprocessing": "divide_by_255_then_sample_maximum"
+  },
+  "model_contract": {
+    "architecture_profile": "seg_historical_resnet50_v1",
+    "float_dtype": "float32",
+    "input_channels": 1,
+    "output_activation": "in_model_sigmoid",
+    "output_channels": 1,
+    "output_structure": "single_element_list",
+    "parameter_count": 147801217,
+    "state_entry_count": 414,
+    "temporal_history": null
+  },
+  "postprocessing_contract": {
+    "comparison": "greater_than_or_equal",
+    "connectivity": 2,
+    "empty_first_frame": "error_historical_behavior_undefined",
+    "empty_later_frame": "reuse_previous_postprocessed_soma_mask",
+    "raw_probability_preserved": true,
+    "selection_rule": "remove_small_objects_min_size_largest_area_minus_1",
+    "threshold": 0.25
+  },
+  "provenance": {
+    "architecture_source": {
+      "path": "0000Neurons_Code/segmentation_soma_branche_principale/unet_dice_multi_outputs/unet_resnet.py",
+      "sha256": "7b4800f65d59131acd55b8a55e32201122bd832ec5032732f9676a75e29f0db2"
+    },
+    "delivery_id": "mep_20260727_delivery",
+    "inference_source": {
+      "path": "0000Neurons_Code/segmentation_soma_branche_principale/unet_dice_multi_outputs/script_predict_movie.py",
+      "sha256": "1037882acf5ffbd99231852fd9f12686c09df09965583a12390e392b6bbed1dc"
+    },
+    "postprocessing_source": {
+      "path": "0000Neurons_Code/Analysis/skeleton/get_skeleton_data.py",
+      "sha256": "eeb1aeecef5b10d23db1ce121d1ede309cec8a0bf72e16758b48b51981fcb838"
+    },
+    "retained_source_archive_id": "mep_20260727_repository_local_v1",
+    "source_checkpoint_byte_size": 591634299,
+    "source_checkpoint_path": "0000Neurons_Code/segmentation_soma_branche_principale/unet_soma_only_2025_05_29/model/model.pth",
+    "source_checkpoint_sha256": "e8f55ff0495972df2a8f47ed1c732aca1a16c7383d768377def5107f39fbde66",
+    "source_linkage": "The 2025 inference launcher names this exact checkpoint directory and its strict-loaded architecture matches the delivered training and architecture sources; no cryptographically sealed 2025 training-run manifest was delivered.",
+    "training_source": {
+      "path": "0000Neurons_Code/segmentation_soma_branche_principale/unet_dice_multi_outputs/training_loop.py",
+      "sha256": "a2a797877309912a221f07c507fec4599716444a3b1bdeb6f99b65ca02dd71f9"
+    }
+  },
+  "publication": {
+    "allowed_redirect_hosts": [],
+    "cache_resolution": "content_addressed",
+    "checksum_verification": "sha256_and_embedded_manifest",
+    "fetch_command": "python -m branch.models fetch mep_20260727_seg_soma_2025_resnet50_v1",
+    "local_cache_supported": true,
+    "missing_requirements": [
+      "owner-approved HTTPS hosting endpoint",
+      "owner-approved credential policy",
+      "artifact upload authorization"
+    ],
+    "remote_publication": "owner_blocked",
+    "url": null
+  },
+  "remaining_risks": [
+    "The 98 retained producer outputs are training-data outputs, not an independent release set.",
+    "The exact checkpoint directory is named by the 2025 launcher, but no cryptographically sealed training-run manifest establishes the complete training lineage.",
+    "The older four-output soma_axon_pb/1 checkpoint and parameter file that produced the frozen validation soma maps are absent; the 2025 model is demonstrably a different lineage and does not reproduce that frozen artifact.",
+    "At threshold 0.25 the reference and portable 2025 paths each retain class-3 truth in 80 of 82 truth-positive training cases, and five off-truth components remain after historical filtering.",
+    "The historical first-frame-empty fallback is undefined and the portable implementation raises instead of inventing a replacement mask.",
+    "Remote publication remains blocked until an approved HTTPS endpoint, credential policy, and upload authorization exist."
+  ],
+  "schema_version": "branch.soma-model-promotion/v1",
+  "validation": {
+    "case_count": 98,
+    "cases_with_class_3_truth": 82,
+    "conclusion": "Exact tensor conversion and strict loading passed. The portable 2025 model reproduces its retained producer masks with five postprocessed pixel changes across 98 cases and the same 80-of-82 true-soma retention. Historical filtering reduces off-truth components from 26 to 5. This is self-reproduction evidence, not independent validation, and it does not establish equivalence to the missing four-output frozen producer.",
+    "frozen_identity_probe_id": "seg-soma-frozen-identity-20260730-001",
+    "frozen_identity_probe_sha256": "c4b8b25592568fbdd3e3cdaa6a7a4289639071f5ee8b825e714c47e4557cca69",
+    "frozen_postprocessed_dice": 0.9409231849295033,
+    "frozen_postprocessed_iou": 0.8884371478445323,
+    "frozen_reference_frame_count": 11,
+    "frozen_reference_model_assets_complete": false,
+    "frozen_reference_same_model": false,
+    "maximum_absolute_discrepancy": 0.0017539262771606445,
+    "mean_of_case_mean_absolute_discrepancies": 8.532030716945865e-07,
+    "portable_true_soma_retained_cases": 80,
+    "postprocessed_aggregate_dice": 0.999965922644403,
+    "postprocessed_aggregate_difference_fraction": 6.81523887412254e-05,
+    "postprocessed_aggregate_iou": 0.999931847611259,
+    "postprocessed_changed_pixels": 5,
+    "postprocessed_mask_exact_case_count": 94,
+    "postprocessed_maximum_difference_fraction": 0.005780346820809248,
+    "postprocessed_minimum_dice": 0.9971014492753624,
+    "postprocessed_minimum_iou": 0.9942196531791907,
+    "postprocessed_off_truth_components": 5,
+    "producer_audit_id": "seg-soma-historical-audit-20260730-002",
+    "producer_audit_sha256": "3508981b25cba80e8e76dd827a1e87108dcc46c125f00abaa52adad19ef307b3",
+    "raw_exact_case_count": 0,
+    "raw_mask_exact_case_count": 93,
+    "raw_off_truth_components": 26,
+    "reference_scope": "retained_2025_training_outputs_not_independent",
+    "reference_true_soma_retained_cases": 80,
+    "threshold": 0.25
+  }
+}

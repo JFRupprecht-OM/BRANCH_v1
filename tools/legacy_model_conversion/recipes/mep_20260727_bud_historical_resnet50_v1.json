@@ -1,0 +1,194 @@
+{
+  "allowed_use": "legacy_compatibility_only",
+  "architecture_profile": "bud_historical_resnet50_v1",
+  "artifact_id": "mep_20260727_bud_historical_resnet50_v1",
+  "artifact_version": "1.0.0",
+  "inference_contract": {
+    "alignment_profile": "same_size_zero_pad_v1",
+    "metric_profile": "bud_legacy_2025_v1",
+    "postprocessing_profile": "probability_output_v1",
+    "preprocessing_profile": "legacy_pair_max_v1",
+    "tiling_profile": "legacy_sigmoid_stitch_v1"
+  },
+  "known_blockers": [
+    "setup32_pretrained_parent_is_missing_and_training_recipe_is_not_recoverable",
+    "seven_of_26_validation_movies_share_an_acquisition_with_training",
+    "canonical_bud_calibration_and_promotion_campaign_is_incomplete",
+    "no_scientific_promotion_or_production_alias_is_approved"
+  ],
+  "model_contract": {
+    "float_dtype": "float32",
+    "input_channels": 2,
+    "output_activation_location": "in_model_sigmoid",
+    "output_channels": 1,
+    "output_structure": "single_element_list",
+    "spatial_divisibility": 32,
+    "temporal_history": 2
+  },
+  "module": "branch.bud",
+  "parity": {
+    "input_seed": 2026072702,
+    "input_shape": [1, 2, 32, 32]
+  },
+  "provisional": true,
+  "role": "historical_bud_detection",
+  "schema_version": "branch.legacy-conversion-recipe/v1",
+  "scientific_contract": {
+    "background_distance_px": {
+      "classification": "verified",
+      "evidence": "Dedicated 26-movie validation call path passes background_distance=20",
+      "value": 20.0
+    },
+    "batch_size": {
+      "classification": "recorded_but_unverified",
+      "evidence": "Delivered public inference default; probability TIFFs have no producer run manifest",
+      "value": 5
+    },
+    "blend_coefficient": {
+      "classification": "recorded_but_unverified",
+      "evidence": "Delivered public inference default and legacy arange stitcher",
+      "value": 5.0
+    },
+    "crop_size": {
+      "classification": "verified",
+      "evidence": "Delivered setup_ad configuration and dedicated validation inference path",
+      "value": 256
+    },
+    "elastic_deform_executed": {
+      "classification": "contradicted",
+      "evidence": "The delivered public generator comments out elastic deformation although param.json records the flag true",
+      "value": false
+    },
+    "elastic_deform_flag": {
+      "classification": "recorded_but_unverified",
+      "evidence": "Delivered setup_ad param.json SHA-256 92a6df5977a8d0b23deecdbf4fc9bbdb78f36e0f00ed238889efa988a4d4434f",
+      "value": "True"
+    },
+    "gui_margin": {
+      "classification": "recorded_but_unverified",
+      "evidence": "General legacy GUI launcher records margin 100",
+      "value": 100
+    },
+    "pretrained_parent_available": {
+      "classification": "verified",
+      "evidence": "BRANCH_MEP_DELIVERY_INVENTORY section 6.3 found no setup32 parent in the delivery",
+      "value": false
+    },
+    "pretrained_parent_path": {
+      "classification": "recorded_but_unverified",
+      "evidence": "Delivered setup_ad param.json pretrained_model field",
+      "value": "Y:\\0000Neurons_EXPCE\\segmentation_new_branches_setup32\\model.pth"
+    },
+    "promoted": {
+      "classification": "verified",
+      "evidence": "Initial lifecycle decision in BRANCH_MODEL_CONVERSION_PLAN sections 0 and 2.1",
+      "value": false
+    },
+    "release_margin": {
+      "classification": "verified",
+      "evidence": "Dedicated 26-movie validation call path characterized in BRANCH_MODEL_CONVERSION_PLAN section 7.4",
+      "value": 128
+    },
+    "release_ground_connectivity": {
+      "classification": "adapter_default_not_source_claim",
+      "evidence": "Finalized plan section 7.4 requires explicit connectivity 1 after the 26-mask audit found the shipped implicit default differs",
+      "value": 1
+    },
+    "reaudited_release_oracle": {
+      "classification": "verified",
+      "evidence": "Read-only 26-movie audit in the supported branch environment with explicit ground connectivity 1",
+      "value": "tp242_fp51_fn64_f1_0.8080133555926544"
+    },
+    "rotation_behavior": {
+      "classification": "contradicted",
+      "evidence": "Delivered source executes flips while the rotation half is commented out",
+      "value": "flips_only"
+    },
+    "rotation_flag": {
+      "classification": "recorded_but_unverified",
+      "evidence": "Delivered setup_ad param.json rotation field",
+      "value": "True"
+    },
+    "same_acquisition_overlap_count": {
+      "classification": "verified",
+      "evidence": "BRANCH_MEP_DELIVERY_INVENTORY section 6.1 hashes/names seven of 26 validation movies to shared acquisitions",
+      "value": 7
+    },
+    "shipped_implicit_ground_connectivity": {
+      "classification": "contradicted",
+      "evidence": "Delivered run_validation.py omits ground connectivity; scikit-image 0.22.0 resolves the default to full 2D connectivity and yields tp242_fp51_fn62",
+      "value": 2
+    },
+    "transition_index": {
+      "classification": "verified",
+      "evidence": "Dedicated 11-frame validation workflow evaluates transition index 5 and next-frame skeleton 6",
+      "value": 5
+    },
+    "training_data_path": {
+      "classification": "recorded_but_unverified",
+      "evidence": "Delivered setup_ad param.json dataroot field points to an unmounted Y drive",
+      "value": "Y:\\0000training_datasets\\new_branches\\tot_data"
+    }
+  },
+  "selection_scope": "historical_26_movie_characterization_only",
+  "source": {
+    "bundle_fields": [],
+    "byte_size": 591651314,
+    "checkpoint_relative_path": "0000Neurons_Expce/segmentation_new_branches_setup_ad/model.pth",
+    "configs": [
+      {
+        "byte_size": 791,
+        "classification": "recorded_but_unverified",
+        "delivery_relative_path": "0000Neurons_Expce/segmentation_new_branches_setup_ad/param.json",
+        "mount_relative_path": "param.json",
+        "sha256": "92a6df5977a8d0b23deecdbf4fc9bbdb78f36e0f00ed238889efa988a4d4434f"
+      },
+      {
+        "byte_size": 81099,
+        "classification": "verified",
+        "delivery_relative_path": "robocopy.log",
+        "mount_relative_path": "robocopy.log",
+        "sha256": "43d1329aea912aa83f181446caf1e77a816c4d09d478b4bcf35fd2e46a9bd521"
+      }
+    ],
+    "cuda_storage_tag": true,
+    "delivery_id": "mep_20260727_delivery",
+    "duplicates": [],
+    "legacy_class_name": "UNetWithResnet50Encoder",
+    "legacy_import_spelling": "models.unet_resnet",
+    "loader_policy": "trusted_serialized_module",
+    "serialization_kind": "torch_serialized_module",
+    "sha256": "59223183f967c1292ed1ac798ac32d8f69ad8ae47aec3c672dfe16b3e0a54a7c",
+    "source_signature": {
+      "model_choice": null,
+      "n_inputs": 2,
+      "n_outputs": 1,
+      "n_steps": null,
+      "sigmoid": true
+    },
+    "source_snapshots": [
+      {
+        "classification": "verified",
+        "delivery_relative_path": "0000Neurons_Code/unet_segmentation_public/models/__init__.py",
+        "import_spelling": "models",
+        "mount_relative_path": "models/__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "classification": "verified",
+        "delivery_relative_path": "0000Neurons_Code/unet_segmentation_public/models/unet_resnet.py",
+        "import_spelling": "models.unet_resnet",
+        "mount_relative_path": "models/unet_resnet.py",
+        "sha256": "46e88695f804ca3f6bfbe00d46e4c03e4409a0918920e871aae984a724566866"
+      }
+    ]
+  },
+  "target": {
+    "n_inputs": 2,
+    "n_outputs": 1,
+    "parameter_count": 147804929,
+    "sigmoid": true,
+    "state_entry_count": 414
+  },
+  "tensor_keyspace": "branch.bud.HistoricalResNet50Bud/v1"
+}

@@ -1,0 +1,96 @@
+"""Project-wide Conda environment and Jupyter kernel contracts."""
+
+from __future__ import annotations
+
+import json
+import unittest
+from pathlib import Path
+
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+NOTEBOOKS = (
+    "01_segmentation_minimal_workflows.ipynb",
+    "02_segmentation_code_architecture.ipynb",
+    "01_bud_minimal_workflows.ipynb",
+    "02_bud_code_architecture.ipynb",
+    "01_age_minimal_workflows.ipynb",
+    "02_age_code_architecture.ipynb",
+)
+
+
+class ProjectEnvironmentTests(unittest.TestCase):
+    def test_environment_file_defines_canonical_branch_environment(self) -> None:
+        text = (REPOSITORY_ROOT / "environment.yml").read_text(encoding="utf-8")
+        self.assertRegex(text, r"(?m)^name:\s*branch\s*$")
+        self.assertRegex(text, r"(?m)^\s*- python=3\.10\s*$")
+        self.assertIn("- -e .[tutorials,napari]", text)
+
+    def test_napari_extra_pins_the_verified_matrix(self) -> None:
+        """The napari extra must not be free to move the scientific stack.
+
+        An unconstrained resolve upgrades scipy underneath
+        ``distance_transform_edt``, which produces the packaged topology oracle,
+        and napari from 0.8 onward is not installable on Python 3.10.
+        """
+        text = (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn('"napari>=0.5,<0.8"', text)
+        self.assertIn('"scipy==1.11.4"', text)
+        self.assertIn('branch-method = "branch_napari:napari.yaml"', text)
+        self.assertIn('branch_napari = ["napari.yaml"]', text)
+        setup_text = (REPOSITORY_ROOT / "setup.py").read_text(encoding="utf-8")
+        for fragment in ("napari>=0.5,<0.8", "scipy==1.11.4", "napari.manifest"):
+            self.assertIn(fragment, setup_text)
+
+    def test_tracking_dependencies_are_pinned_exactly_in_both_files(self) -> None:
+        """networkx and skan decide which of several tied optima a run returns.
+
+        branch.track truncates its assignment costs to ~1000 integer levels, so
+        ties are common, and the network simplex returns an arbitrary optimum
+        among them. Which one depends on the networkx version and on skan's
+        path enumeration order, which fixes the detection ordering. A bounded
+        requirement would let either move and silently change tracks, so both
+        are pinned exactly -- the same reasoning that pins scipy above.
+        """
+        pinned = ("networkx==3.4.2", "skan==0.13.1")
+        pyproject_text = (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        setup_text = (REPOSITORY_ROOT / "setup.py").read_text(encoding="utf-8")
+        for requirement in pinned:
+            with self.subTest(requirement=requirement):
+                self.assertIn(f'"{requirement}"', pyproject_text)
+                self.assertIn(f"'{requirement}'", setup_text)
+
+    def test_safetensors_dependency_is_synchronized(self) -> None:
+        requirement = "safetensors==0.8.0"
+        pyproject_text = (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        setup_text = (REPOSITORY_ROOT / "setup.py").read_text(encoding="utf-8")
+        environment_text = (REPOSITORY_ROOT / "environment.yml").read_text(encoding="utf-8")
+        self.assertIn(f'"{requirement}"', pyproject_text)
+        self.assertIn(f"'{requirement}'", setup_text)
+        self.assertIn(f"- {requirement}", environment_text)
+
+    def test_all_active_notebooks_use_the_common_kernel(self) -> None:
+        for name in NOTEBOOKS:
+            with self.subTest(notebook=name):
+                path = REPOSITORY_ROOT / "notebooks" / name
+                notebook = json.loads(path.read_text(encoding="utf-8"))
+                kernelspec = notebook["metadata"]["kernelspec"]
+                self.assertEqual(kernelspec["name"], "branch")
+                self.assertEqual(kernelspec["display_name"], "Python 3 (BRANCH)")
+
+    def test_active_guides_do_not_register_module_specific_kernels(self) -> None:
+        paths = (
+            REPOSITORY_ROOT / "docs" / "BRANCH_ENVIRONMENT.md",
+            REPOSITORY_ROOT / "src" / "branch" / "bud" / "README.md",
+            REPOSITORY_ROOT / "src" / "branch" / "seg" / "README.md",
+            REPOSITORY_ROOT / "src" / "branch" / "age" / "README.md",
+        )
+        for path in paths:
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(path=path.name):
+                self.assertIn("--name branch", text)
+                self.assertNotIn("--name branch-bud", text)
+                self.assertNotIn("--name branch-seg", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
