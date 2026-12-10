@@ -179,8 +179,17 @@ published. The record holds eight ZIP files, about
 | `zenodo_branch_supplementary_movies_avi_20261112_acc3762b.zip` | 0.2 GB | the nine supplementary movies S1 to S9 as playable AVI files (H.264), each joining the two recordings of its kind, with time stamp, scale bar and, for S7 to S9, the age colour scale | play in a video player |
 
 A large download occasionally arrives incomplete. The models ZIP is checked
-automatically when you install it (next section). If a data ZIP does not open
-or does not extract completely, download it again.
+automatically when you install it (next section). To check any other ZIP, run
+this command in PowerShell, with the path of your downloaded file:
+
+```powershell
+Get-FileHash C:\downloads\zenodo_branch_data_seg_20261029_1b87051e.zip -Algorithm MD5
+```
+
+Compare the code it prints with the one shown next to the file name on the
+Zenodo record page, after `md5:`. If the two are the same (upper or lower case
+does not matter), the download is complete; if they differ, download the file
+again.
 
 The `seg`, `bud`, `age` and `age_real` ZIPs mirror the catalog's relative
 paths under `<top folder>/data/`, so an extracted bundle is a data root: point
