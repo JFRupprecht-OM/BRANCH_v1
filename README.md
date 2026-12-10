@@ -59,8 +59,8 @@ In a Conda-enabled PowerShell, clone the repository, create the common
 environment and install the reference PyTorch build:
 
 ```powershell
-git clone https://github.com/JFRupprecht-OM/BRANCH.git
-cd BRANCH
+git clone --recurse-submodules https://github.com/JFRupprecht-OM/BRANCH.git
+cd BRANCH/BRANCH_v1
 conda env create --file environment.yml
 conda activate branch
 python -m pip install --force-reinstall --no-deps torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
@@ -178,16 +178,9 @@ published. The record holds eight ZIP files, about
 | `zenodo_branch_supplementary_movies_20261112_5fc58036.zip` | 6.1 GB | the 24 supplementary movies, S1 to S9 in publication numbering, as TIFF stacks with their provenance records | view in Fiji or napari |
 | `zenodo_branch_supplementary_movies_avi_20261112_acc3762b.zip` | 0.2 GB | the nine supplementary movies S1 to S9 as playable AVI files (H.264), each joining the two recordings of its kind, with time stamp, scale bar and, for S7 to S9, the age colour scale | play in a video player |
 
-A large download occasionally arrives incomplete. To check that a ZIP
-downloaded correctly, run this command in PowerShell, with the path of your
-downloaded file:
-
-```powershell
-Get-FileHash C:\downloads\zenodo_branch_models_20261029_838a9345.zip -Algorithm MD5
-```
-
-The models ZIP is also checked automatically when you install it (next
-section).
+A large download occasionally arrives incomplete. The models ZIP is checked
+automatically when you install it (next section). If a data ZIP does not open
+or does not extract completely, download it again.
 
 The `seg`, `bud`, `age` and `age_real` ZIPs mirror the catalog's relative
 paths under `<top folder>/data/`, so an extracted bundle is a data root: point
