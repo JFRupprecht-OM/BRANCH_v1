@@ -91,6 +91,18 @@ def restore_rng_states(states: Optional[dict]) -> bool:
     return True
 
 
+def _torch_load(target: Path):
+    """Deserialize a SEG checkpoint with the full pickle loader.
+
+    A SEG checkpoint holds NumPy random states next to the weights, and
+    ``model.pth`` is a whole pickled module, so the restricted loader cannot
+    read either. PyTorch 2.6 made that restricted loader the default; the
+    argument is stated so that every PyTorch version behaves the same. The full
+    loader executes code from the file: load only checkpoints you trust.
+    """
+    return torch.load(str(target), map_location="cpu", weights_only=False)
+
+
 def read_checkpoint(path: PathLike) -> tuple:
     """Return the resolved path and raw state-dict checkpoint metadata."""
     target = Path(path).expanduser().resolve()
@@ -98,7 +110,7 @@ def read_checkpoint(path: PathLike) -> tuple:
         target = resolve_checkpoint(target)
     if target.name != "states_dicts.pth" or not target.is_file():
         raise DataPathError(f"A resumable checkpoint must be an existing states_dicts.pth: {target}")
-    return target, torch.load(str(target), map_location="cpu")
+    return target, _torch_load(target)
 
 
 def load_checkpoint(path: PathLike, load_optimizer: bool = False):
@@ -109,11 +121,11 @@ def load_checkpoint(path: PathLike, load_optimizer: bool = False):
     if not target.is_file():
         raise DataPathError(f"Checkpoint was not found: {target}")
     if target.name == "model.pth":
-        model = torch.load(str(target), map_location="cpu")
+        model = _torch_load(target)
         return model, None, None, None, None
     if target.name != "states_dicts.pth":
         raise DataPathError(f"Unsupported checkpoint name {target.name!r}; expected model.pth or states_dicts.pth")
-    checkpoint = torch.load(str(target), map_location="cpu")
+    checkpoint = _torch_load(target)
     required = {"model_choice", "n_inputs", "n_outputs", "sigmoid", "model_state_dict"}
     missing = required - set(checkpoint)
     if missing:

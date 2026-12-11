@@ -637,12 +637,18 @@ class ConversionIsolationCommandTests(unittest.TestCase):
                 docker_server_version="test",
                 blockers=(),
             )
-            command, name = build_docker_command(
-                context,
-                worker_output=worker,
-                run_id="synthetic-command-run",
-                command_record="synthetic command record",
-            )
+            # Only the command line is built here: no Docker client is needed, so
+            # the lookup is replaced and the test runs on machines without Docker.
+            with patch(
+                "tools.legacy_model_conversion.orchestrator.shutil.which",
+                return_value="docker",
+            ):
+                command, name = build_docker_command(
+                    context,
+                    worker_output=worker,
+                    run_id="synthetic-command-run",
+                    command_record="synthetic command record",
+                )
         joined = " ".join(command)
         self.assertIn("--network none", joined)
         self.assertIn("--read-only", command)

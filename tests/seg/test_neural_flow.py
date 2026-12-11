@@ -105,7 +105,7 @@ class NeuralFlowTests(unittest.TestCase):
             optimizer = torch.optim.AdamW(model.parameters())
             target = save_checkpoint(model, optimizer, temporary, 1, np.array([0.5]), 'unet')
             self.assertEqual(target.name, 'states_dicts.pth')
-            checkpoint = torch.load(str(target), map_location='cpu')
+            checkpoint = torch.load(str(target), map_location='cpu', weights_only=False)
             self.assertEqual(checkpoint['model_choice'], 'unet')
             self.assertEqual(checkpoint['n_steps'], 1)
             self.assertEqual(checkpoint['checkpoint_version'], 2)
@@ -187,8 +187,8 @@ class NeuralFlowTests(unittest.TestCase):
             np.testing.assert_array_equal(full_history, resumed_history)
             full_bytes = (full_dir / 'states_dicts.pth').read_bytes()
             resumed_bytes = (resume_dir / 'states_dicts.pth').read_bytes()
-            full_state = torch.load(full_dir / 'states_dicts.pth', map_location='cpu')['model_state_dict']
-            resumed_state = torch.load(resume_dir / 'states_dicts.pth', map_location='cpu')['model_state_dict']
+            full_state = torch.load(full_dir / 'states_dicts.pth', map_location='cpu', weights_only=False)['model_state_dict']
+            resumed_state = torch.load(resume_dir / 'states_dicts.pth', map_location='cpu', weights_only=False)['model_state_dict']
             self.assertEqual(
                 hashlib.sha256(b''.join(value.numpy().tobytes() for value in full_state.values())).hexdigest(),
                 hashlib.sha256(b''.join(value.numpy().tobytes() for value in resumed_state.values())).hexdigest(),
