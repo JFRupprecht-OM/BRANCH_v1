@@ -24,6 +24,9 @@ class ProjectEnvironmentTests(unittest.TestCase):
         self.assertRegex(text, r"(?m)^name:\s*branch\s*$")
         self.assertRegex(text, r"(?m)^\s*- python=3\.10\s*$")
         self.assertIn("- -e .[tutorials,napari]", text)
+        # Python and pip come from conda-forge only, whatever the Conda installation.
+        self.assertRegex(text, r"(?m)^channels:\s*\n\s*- conda-forge\s*\n\s*- nodefaults\s*$")
+        self.assertNotRegex(text, r"(?m)^\s*- defaults\s*$")
 
     def test_napari_extra_pins_the_verified_matrix(self) -> None:
         """The napari extra must not be free to move the scientific stack.
@@ -51,7 +54,7 @@ class ProjectEnvironmentTests(unittest.TestCase):
         requirement would let either move and silently change tracks, so both
         are pinned exactly -- the same reasoning that pins scipy above.
         """
-        pinned = ("networkx==3.4.2", "skan==0.13.1")
+        pinned = ("networkx==3.4.2", "skan==0.13.1", "numba==0.66.0", "llvmlite==0.48.0")
         pyproject_text = (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")
         setup_text = (REPOSITORY_ROOT / "setup.py").read_text(encoding="utf-8")
         for requirement in pinned:
@@ -85,6 +88,24 @@ class ProjectEnvironmentTests(unittest.TestCase):
                 self.assertRegex(environment_text, rf"(?m)^\s*- {requirement}\s*$")
                 self.assertIn(requirement, readme_text)
 
+    def test_readme_gives_the_build_for_newer_cards_and_a_check_that_computes(self) -> None:
+        """The reference build cannot drive RTX 50-series and other Blackwell cards.
+
+        The README names the one newer build that was run on both a Blackwell
+        card and the reference Quadro RTX 5000, the condition of that
+        comparison, and a check that computes on the card:
+        ``torch.cuda.is_available()`` is true on a card the build cannot drive.
+        """
+        readme_text = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
+        for fragment in (
+            "python -m pip install torch==2.14.1 torchvision==0.29.1 "
+            "--index-url https://download.pytorch.org/whl/cu130",
+            "NVIDIA_TF32_OVERRIDE",
+            "torch.zeros(1, device='cuda')",
+        ):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, readme_text)
+
     def test_the_running_environment_has_the_pinned_versions(self) -> None:
         """The interpreter that runs the tests has the validated array and graph libraries.
 
@@ -93,7 +114,8 @@ class ProjectEnvironmentTests(unittest.TestCase):
         from importlib import metadata
 
         expected = {"numpy": "1.26.4", "scipy": "1.11.4", "scikit-image": "0.22.0",
-                    "tifffile": "2024.9.20", "networkx": "3.4.2", "skan": "0.13.1"}
+                    "tifffile": "2024.9.20", "networkx": "3.4.2", "skan": "0.13.1",
+                    "numba": "0.66.0", "llvmlite": "0.48.0"}
         for name, version in expected.items():
             with self.subTest(package=name):
                 self.assertEqual(metadata.version(name), version)

@@ -1,8 +1,12 @@
 # Canonical environment for every implemented BRANCH module, test, and tutorial.
 name: branch
 
+# Python and pip come from conda-forge only. `nodefaults` stops Conda from also
+# querying the default channels of an Anaconda or Miniconda installation, so
+# this file behaves the same with Anaconda, Miniconda and Miniforge.
 channels:
-  - defaults
+  - conda-forge
+  - nodefaults
 
 dependencies:
   - python=3.10

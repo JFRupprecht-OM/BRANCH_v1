@@ -725,9 +725,22 @@ class HistoricalRuntimeUnitTests(unittest.TestCase):
 # ----------------------------------------------------------------------------------------------
 
 
+def _skip_unless_cuda_runs(test) -> None:
+    """Skip when the installed PyTorch build cannot run on this graphics card.
+
+    ``torch.cuda.is_available()`` is true for a card the build has no kernels
+    for (a recent card with an older build); the first operation then fails.
+    """
+    try:
+        (torch.zeros(1, device="cuda") + 1).item()
+    except RuntimeError as exc:
+        test.skipTest(f"this PyTorch build cannot run on this graphics card: {str(exc).splitlines()[0]}")
+
+
 @unittest.skipUnless(torch.cuda.is_available(), "CUDA is not available")
 class HistoricalRuntimeCudaTests(unittest.TestCase):
     def test_15_batch_statistics_equal_training_mode_on_cuda(self):
+        _skip_unless_cuda_runs(self)
         torch.manual_seed(0)
         model = HistoricalResNet50Scalar(historical_age_config().model)
         generator = torch.Generator().manual_seed(1)

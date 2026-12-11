@@ -44,6 +44,10 @@ dependencies = [
     # and the SEG topology-oracle test passed rather than skipping.
     "networkx==3.4.2",
     "skan==0.13.1",
+    # numba and llvmlite compile skan's path code; they are pinned with it, to the
+    # versions skan 0.13.1 was validated with here.
+    "numba==0.66.0",
+    "llvmlite==0.48.0",
 ]
 
 [project.optional-dependencies]
@@ -66,6 +70,10 @@ tutorials = [
 # With this pin the resolver leaves scipy, numpy, torch, torchvision,
 # scikit-image and tifffile untouched -- verified by `pip install --dry-run` on
 # 2026-07-25, which then selects napari 0.6.5 and PyQt5 5.15.11.
+#
+# The scipy pin also decides the napari version: napari 0.7.0 and 0.7.1 require
+# scipy>=1.14, so pip selects napari 0.6.6, the version the plugin is verified
+# with (fresh environments of 2026-12-11 on Windows and Linux).
 napari = [
     "napari>=0.5,<0.8",
     "npe2>=0.7",

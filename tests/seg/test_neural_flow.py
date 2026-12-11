@@ -36,6 +36,18 @@ class IdentityModel(torch.nn.Module):
         return [inputs[:, :1]]
 
 
+def _skip_unless_cuda_runs(test) -> None:
+    """Skip when the installed PyTorch build cannot run on this graphics card.
+
+    ``torch.cuda.is_available()`` is true for a card the build has no kernels
+    for (a recent card with an older build); the first operation then fails.
+    """
+    try:
+        (torch.zeros(1, device="cuda") + 1).item()
+    except RuntimeError as exc:
+        test.skipTest(f"this PyTorch build cannot run on this graphics card: {str(exc).splitlines()[0]}")
+
+
 class NeuralFlowTests(unittest.TestCase):
     def test_reference_unet_model_creation(self):
         model = create_model('unet', n_inputs=1, n_outputs=1, sigmoid=True)
@@ -51,6 +63,7 @@ class NeuralFlowTests(unittest.TestCase):
 
     @unittest.skipUnless(torch.cuda.is_available(), "CUDA is not available")
     def test_reference_resnet_cuda_forward_backward(self):
+        _skip_unless_cuda_runs(self)
         model = create_model('resnet', n_inputs=1, n_outputs=1, sigmoid=True).cuda()
         source = torch.zeros((1, 1, 64, 64), device='cuda')
         target = torch.ones_like(source)

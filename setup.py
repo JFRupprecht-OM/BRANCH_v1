@@ -34,6 +34,8 @@ setup(
         'safetensors==0.8.0',
         'networkx==3.4.2',
         'skan==0.13.1',
+        'numba==0.66.0',
+        'llvmlite==0.48.0',
     ],
     extras_require={
         'tutorials': ['ipykernel', 'jupyterlab', 'matplotlib', 'nbclient', 'nbformat'],

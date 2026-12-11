@@ -28,6 +28,7 @@ and validation data, archived in the [Zenodo record](#zenodo-record).
 
 - [Install](#install)
   - [Dependencies](#dependencies)
+  - [PyTorch build and graphics card](#pytorch-build-and-graphics-card)
   - [Data, pretrained models, and outputs](#data-pretrained-models-and-outputs)
 - [Usage](#usage)
   - [Check a fresh installation](#check-a-fresh-installation)
@@ -49,14 +50,19 @@ BRANCH is developed and tested on Windows 11 with Anaconda, in a Conda-enabled
 PowerShell, on Python 3.10 (the canonical environment pins it; the reference
 environment runs 3.10.20).
 
-Installation needs Git and Anaconda or Miniconda. GPU runs also need an NVIDIA
-GPU whose driver supports CUDA 12.1. The pretrained-models ZIP is 2.4 GB and the
+Installation needs Git and a Conda installation (Anaconda, Miniconda or
+Miniforge). GPU runs also need an NVIDIA GPU whose driver supports CUDA 12.1.
+RTX 50-series and other Blackwell cards need another PyTorch build: see
+[PyTorch build and graphics card](#pytorch-build-and-graphics-card) before
+installing. The pretrained-models ZIP is 2.4 GB and the
 full [Zenodo record](#zenodo-record) about 49 GB.
 [`docs/BRANCH_ENVIRONMENT.md`](docs/BRANCH_ENVIRONMENT.md) walks through a first
 setup step by step.
 
 In a Conda-enabled PowerShell, clone the repository, create the common
-environment and install the reference PyTorch build:
+environment and install the reference PyTorch build (for an RTX 50-series or
+other Blackwell card, replace the `pip install` line as explained under
+[PyTorch build and graphics card](#pytorch-build-and-graphics-card)):
 
 ```powershell
 git clone --recurse-submodules https://github.com/JFRupprecht-OM/BRANCH.git
@@ -88,32 +94,91 @@ python -m unittest tests.shared.test_environment -v
 ### Dependencies
 
 `environment.yml` pins Python 3.10 and installs the checkout in editable mode.
+Its Conda part takes Python and pip from the `conda-forge` channel only, so it
+behaves the same with Anaconda, Miniconda and Miniforge.
 `numpy`, `scipy`, `scikit-image` and `tifffile` are pinned exactly to the
 versions the packaged results were validated with (1.26.4, 1.11.4, 0.22.0 and
 2024.9.20), and `environment.yml` pins `torch==2.5.1` and
 `torchvision==0.20.1`.
-The `napari` extra holds `napari` below 0.8 (the last series that installs on
-Python 3.10) and pins `scipy==1.11.4`, because
-`scipy.ndimage.distance_transform_edt` produces the packaged regression-oracle
-values; `networkx` and `skan` are pinned exactly because the tracker's
-tie-breaking depends on the solver version (see the comments in
-[`pyproject.toml`](pyproject.toml)).
+`scipy==1.11.4` is pinned because `scipy.ndimage.distance_transform_edt`
+produces the packaged regression-oracle values. `networkx` and `skan` are
+pinned exactly because the tracker's tie-breaking depends on the solver version
+(see the comments in [`pyproject.toml`](pyproject.toml)); `numba` and
+`llvmlite`, which compile the path code of `skan`, are pinned with them to the
+validated versions.
+The plugin is verified with napari 0.6.6. The `napari` extra holds `napari`
+below 0.8, the last series that installs on Python 3.10, and the `scipy` pin
+keeps it at 0.6.6, because napari 0.7 needs scipy 1.14 or newer.
+
+### PyTorch build and graphics card
 
 CPU is the default device of the inference CLIs; TRACK itself is model-free.
 Full-size SEG, BUD, and AGE movies are best run on a compatible GPU.
-`environment.yml` installs PyTorch from PyPI, which on Windows is a CPU build.
-The `pip install` line above replaces it with the reference build,
-`torch 2.5.1+cu121` and `torchvision 0.20.1+cu121`. The reference environment
-runs that build with CUDA on a Quadro RTX 5000. AGE's bitwise validation covers
-that build on CUDA. For another GPU or CUDA version, pick the build with the
-official [PyTorch Start Locally selector](https://pytorch.org/get-started/locally/).
+`environment.yml` installs PyTorch 2.5.1 from PyPI, which on Windows is a CPU
+build. The CUDA build to install over it depends on the graphics card:
+
+| NVIDIA graphics card | Build to install | How |
+| --- | --- | --- |
+| CUDA compute capability 5.0 to 9.0, that is up to the RTX 40 series; validated on the Quadro RTX 5000 of the reference environment only | `torch 2.5.1+cu121`, `torchvision 0.20.1+cu121`: the reference build | the `pip install` line of the [install block](#install) |
+| RTX 50 series and other Blackwell cards (compute capability 12.0) | `torch 2.14.1+cu130`, `torchvision 0.29.1+cu130` | the line below, in place of that `pip install` line |
+
+```powershell
+python -m pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
+```
+
+**The reference build.** Every packaged result was produced with it, with CUDA
+on a Quadro RTX 5000, and AGE's bitwise validation covers that build on that
+card only.
+
+**Blackwell cards.** The reference build contains no code for them: with it,
+`torch.cuda.is_available()` still prints `True`, and the first computation
+stops with `CUDA error: no kernel image is available for execution on the
+device` (measured on an RTX PRO 6000 Blackwell under Linux). The newer build of
+the table runs on that card. The line above installs it. Type it as written,
+without `--force-reinstall --no-deps`: the dependencies of PyTorch must follow
+its version. The line was run on Windows, where it changed `torch`,
+`torchvision` and `sympy` and no other package. Its CUDA 13 libraries need an
+NVIDIA driver of the 580 series or later. PyTorch 2.14.1 is the last release
+that installs on Python 3.10.
+
+**Agreement of the newer build with the reference.** The newer build was
+compared with the outputs of the reference build on the Quadro RTX 5000, on the
+examples of the [CLI](#cli) section: SEG, BUD and AGE with `--device cuda`
+(AGE on the first 73 frames of its movie), and TRACK:
+
+| Card | SEG and BUD probabilities | AGE | Segmentation masks, skeletons, TRACK tables |
+| --- | --- | --- | --- |
+| Quadro RTX 5000 (Windows) | within 4e-7 | about 3e-6 frame on average, 1e-4 frame at most | identical |
+| RTX PRO 6000 Blackwell (Linux), with `NVIDIA_TF32_OVERRIDE=0` | within 4e-6 | within 2e-5 frame on average | identical |
+
+The outputs are close to the reference ones but not bitwise equal. On the
+Quadro RTX 5000 the test suite gave the same result with both builds.
+
+**Reduced precision (TF32).** On cards from the RTX 30 series on, PyTorch
+computes convolutions in a reduced-precision mode by default; BRANCH does not
+change that setting. The Blackwell comparison above was run with the
+environment variable `NVIDIA_TF32_OVERRIDE` set to `0` before starting Python
+(`$env:NVIDIA_TF32_OVERRIDE = '0'` in PowerShell), which is NVIDIA's switch to
+disable the mode. Neither the effect of the mode on BRANCH outputs nor that of
+the switch has been measured, with either build. The Quadro RTX 5000 has no
+such mode.
+
+For any other case, pick a build with the official
+[PyTorch Start Locally selector](https://pytorch.org/get-started/locally/);
+no other build has been compared with the reference on Windows.
+
 Then verify the installation:
 
 ```powershell
 python -c 'import torch, torchvision; print(torch.__version__, torchvision.__version__); print(torch.cuda.is_available())'
+python -c "import torch; print((torch.zeros(1, device='cuda') + 1).item())"
 ```
 
-`True` enables `--device cuda`; `False` means CPU execution.
+The first line prints the versions and whether PyTorch sees a CUDA card;
+`False` means CPU execution. `True` does not prove that the installed build can
+drive the card, so run the second line when the first prints `True`: it does
+one computation on the card and prints `1.0`. A CUDA error at this point means
+that the installed build does not support the card.
 
 ### Data, pretrained models, and outputs
 
