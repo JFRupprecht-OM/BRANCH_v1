@@ -90,6 +90,14 @@ packaged regression oracles and an unconstrained resolve moves it to 1.15.3.
 Verified on 2026-07-25: napari 0.6.6, qtpy 2.4.3, PyQt5 5.15.11, with scipy
 still 1.11.4 and torch still 2.5.1+cu121.
 
+The array and image libraries are pinned exactly as well: `numpy==1.26.4`,
+`scipy==1.11.4`, `scikit-image==0.22.0` and `tifffile==2024.9.20` in
+`pyproject.toml`, and `torch==2.5.1` with `torchvision==0.20.1` in
+`environment.yml`. These are the versions the packaged results were validated
+with. Without the pins, a fresh environment created in December 2026 received
+scikit-image 0.25.2, tifffile 2025.5.10 and a newer PyTorch.
+`tests/shared/test_environment.py` checks the pins and the installed versions.
+
 Napari is never a runtime dependency of `branch.seg` or `branch.bud`; a test
 enforces that. If you want the smaller environment, install `-e .[tutorials]`
 by hand and skip the plugin — but then `environment.yml` no longer describes

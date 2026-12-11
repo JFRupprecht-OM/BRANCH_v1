@@ -88,6 +88,10 @@ python -m unittest tests.shared.test_environment -v
 ### Dependencies
 
 `environment.yml` pins Python 3.10 and installs the checkout in editable mode.
+`numpy`, `scipy`, `scikit-image` and `tifffile` are pinned exactly to the
+versions the packaged results were validated with (1.26.4, 1.11.4, 0.22.0 and
+2024.9.20), and `environment.yml` pins `torch==2.5.1` and
+`torchvision==0.20.1`.
 The `napari` extra holds `napari` below 0.8 (the last series that installs on
 Python 3.10) and pins `scipy==1.11.4`, because
 `scipy.ndimage.distance_transform_edt` produces the packaged regression-oracle

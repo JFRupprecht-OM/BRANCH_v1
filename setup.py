@@ -22,11 +22,13 @@ setup(
     # truncation manufactures ties and the network simplex picks an arbitrary
     # optimum among them, so the tracks depend on both versions. See
     # pyproject.toml and docs/BRANCH_TRACK_IMPLEMENTATION_PLAN.md sections 0.5, C.10.
+    # numpy, scipy, scikit-image and tifffile are pinned to the validated
+    # versions; torch is pinned in environment.yml only. See pyproject.toml.
     install_requires=[
-        'numpy',
-        'scipy',
-        'scikit-image',
-        'tifffile',
+        'numpy==1.26.4',
+        'scipy==1.11.4',
+        'scikit-image==0.22.0',
+        'tifffile==2024.9.20',
         'torch',
         'torchvision',
         'safetensors==0.8.0',

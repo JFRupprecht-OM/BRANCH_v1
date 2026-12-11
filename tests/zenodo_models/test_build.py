@@ -171,7 +171,10 @@ class ZenodoSnapshotConstantsTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(LICENSE_TEXT_FILE.read_bytes()).hexdigest(), LICENSE_TEXT_SHA256)
 
     def test_licensor_list_matches_the_manuscript_authors(self) -> None:
-        text = (repository_root() / "Development_Method_Revtex" / "main.tex").read_text(encoding="utf-8")
+        manuscript = repository_root() / "Development_Method_Revtex" / "main.tex"
+        if not manuscript.is_file():
+            self.skipTest("the manuscript source is not part of this checkout")
+        text = manuscript.read_text(encoding="utf-8")
         authors = tuple(name.rstrip("*").strip() for name in re.findall(r"\\author\{([^}]*)\}", text))
         self.assertEqual(authors, MANUSCRIPT_AUTHORS)
 

@@ -10,6 +10,12 @@ dependencies:
   - pip:
       # Portable inference artifacts use one locked, non-pickle format.
       - safetensors==0.8.0
+      # The reference PyTorch versions. From PyPI this is a CPU build on
+      # Windows; the README gives the line that replaces it with the CUDA build
+      # of the same versions. Without these pins a fresh environment takes the
+      # newest PyTorch, which no BRANCH result was validated with.
+      - torch==2.5.1
+      - torchvision==0.20.1
       # The napari extra caps napari below 0.8 (not installable on Python 3.10)
       # and pins scipy, because scipy.ndimage.distance_transform_edt produces the
       # packaged regression-oracle values. See pyproject.toml.

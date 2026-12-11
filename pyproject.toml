@@ -10,10 +10,19 @@ description = "Conservative, modular implementation of the BRANCH method"
 # asserts it, so the previous ">=3.8" was never true of a supported install.
 requires-python = ">=3.10"
 dependencies = [
-    "numpy",
-    "scipy",
-    "scikit-image",
-    "tifffile",
+    # The array and image libraries are pinned exactly, to the versions every
+    # packaged regression value was produced and validated with. Thinning and
+    # skeletonization (scikit-image) and the distance transform (scipy) decide
+    # the topology oracles and the loop-opening cuts pixel by pixel, so a
+    # bounded requirement would let a fresh install drift from the validated
+    # results: an unpinned resolve of 2026-12 selected scikit-image 0.25.2 and
+    # tifffile 2025.5.10.
+    "numpy==1.26.4",
+    "scipy==1.11.4",
+    "scikit-image==0.22.0",
+    "tifffile==2024.9.20",
+    # torch and torchvision are not pinned here, because the right build
+    # depends on the GPU. environment.yml pins the reference versions.
     "torch",
     "torchvision",
     "safetensors==0.8.0",

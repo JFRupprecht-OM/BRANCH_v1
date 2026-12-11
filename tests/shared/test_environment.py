@@ -59,6 +59,45 @@ class ProjectEnvironmentTests(unittest.TestCase):
                 self.assertIn(f'"{requirement}"', pyproject_text)
                 self.assertIn(f"'{requirement}'", setup_text)
 
+    def test_array_and_image_libraries_are_pinned_exactly_in_both_files(self) -> None:
+        """A fresh install must get the versions the packaged values were made with.
+
+        Thinning and skeletonization (scikit-image) and the distance transform
+        (scipy) decide the topology oracles and the loop-opening cuts pixel by
+        pixel. Left unpinned, a fresh environment of 2026-12 received
+        scikit-image 0.25.2 and tifffile 2025.5.10 in place of 0.22.0 and
+        2024.9.20.
+        """
+        pinned = ("numpy==1.26.4", "scipy==1.11.4", "scikit-image==0.22.0", "tifffile==2024.9.20")
+        pyproject_text = (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        setup_text = (REPOSITORY_ROOT / "setup.py").read_text(encoding="utf-8")
+        for requirement in pinned:
+            with self.subTest(requirement=requirement):
+                self.assertIn(f'"{requirement}"', pyproject_text)
+                self.assertIn(f"'{requirement}'", setup_text)
+
+    def test_environment_file_pins_the_reference_pytorch(self) -> None:
+        """The README's CUDA line reinstalls these same versions, so they must agree."""
+        environment_text = (REPOSITORY_ROOT / "environment.yml").read_text(encoding="utf-8")
+        readme_text = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
+        for requirement in ("torch==2.5.1", "torchvision==0.20.1"):
+            with self.subTest(requirement=requirement):
+                self.assertRegex(environment_text, rf"(?m)^\s*- {requirement}\s*$")
+                self.assertIn(requirement, readme_text)
+
+    def test_the_running_environment_has_the_pinned_versions(self) -> None:
+        """The interpreter that runs the tests has the validated array and graph libraries.
+
+        PyTorch is left out: another GPU may need another build.
+        """
+        from importlib import metadata
+
+        expected = {"numpy": "1.26.4", "scipy": "1.11.4", "scikit-image": "0.22.0",
+                    "tifffile": "2024.9.20", "networkx": "3.4.2", "skan": "0.13.1"}
+        for name, version in expected.items():
+            with self.subTest(package=name):
+                self.assertEqual(metadata.version(name), version)
+
     def test_safetensors_dependency_is_synchronized(self) -> None:
         requirement = "safetensors==0.8.0"
         pyproject_text = (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")
