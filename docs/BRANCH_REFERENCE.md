@@ -9,8 +9,8 @@ step-by-step path:
 - [PyTorch build and graphics card](#pytorch-build-and-graphics-card): the two
   builds, the graphics cards they drive, and how closely their results agree;
 - [Data, pretrained models, and outputs](#data-pretrained-models-and-outputs):
-  where BRANCH looks for files, the catalogued example data, and the model
-  cache;
+  where BRANCH looks for files, the catalogued example data, the CUT benchmark
+  data, and the model cache;
 - [Napari widgets](#napari-widgets): what each widget needs and where it saves
   its results.
 
@@ -169,6 +169,27 @@ example. AGE needs at least 64 frames, so its widget offers the ten full-length
 movies in `age_validation_real`. See
 [Napari example data](BRANCH_NAPARI_EXAMPLE_DATA.md) for the provenance
 and selection of these catalogued files.
+
+### CUT benchmark data
+
+The loop-opening benchmark of CUT is scored on 19 frames. They are archived in
+the [Zenodo record](../README.md#zenodo-record) as
+`zenodo_branch_data_cut_20261211_e114bcce.zip` (0.7 MB). Unzip it and move the
+content of its `data` folder into the `data` folder of the checkout, as for
+the other data ZIPs. This command then scores the three sets of opened
+skeletons the ZIP holds against its ground truth. It loads no model and takes
+under a minute:
+
+```powershell
+python -m branch.cut evaluate --dataset skeleton_loop --ground-truth mask `
+  --structure age_default=neuron_structure_age_default `
+  --structure maps_2024=neuron_structure_age --skeleton trees=trees
+```
+
+To leave the ZIP where it was extracted, add `--data-root` with the path of
+its `data` folder. The section
+[The WMAE](../src/branch/cut/README.md#the-wmae) of the CUT guide says what the
+three sets are, what the score measures, and gives the values.
 
 ### Pretrained models
 

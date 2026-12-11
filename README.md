@@ -25,7 +25,7 @@ what each module reads and writes.
 The repository packages BRANCH version `1.0.0`: the five scientific modules
 SEG, TRACK, BUD, AGE and CUT, and a napari plugin that runs the first four.
 The pretrained models of SEG, BUD and AGE, their training and validation data,
-the TRACK benchmark and the supplementary movies are archived in the
+the TRACK and CUT benchmarks and the supplementary movies are archived in the
 [Zenodo record](#zenodo-record). The Python distribution is named
 `branch-method` and the import package `branch`.
 
@@ -73,7 +73,7 @@ Each module answers one question about the movie:
 | TRACK | Which branch **tip** is which from one frame to the next, and how does the length of each branch change? | a skeleton in which the soma is marked | the trajectory of every tip and of every branch base, and the length of each branch over time | none |
 | BUD | Where and when does a new branch appear? | the movie, two consecutive frames at a time | a probability map of new branches | `bud-default` |
 | AGE | How long has each piece of branch been there? | the movie, 64 consecutive frames at a time | a map of the local age, in frames | `age-default` |
-| CUT | A skeleton can close into loops, for instance where two branches touch. Where should each loop be opened? | a skeleton in which the soma is marked, and two maps written by AGE | the skeleton with its loops opened, so that it is a tree | none |
+| CUT | A skeleton can close into loops, for instance where two branches touch. Where should each loop be opened? | a skeleton in which the soma is marked, and two maps written by AGE | the skeleton with its loops opened | none |
 
 The modules are separate, and only some of them depend on another:
 
@@ -591,19 +591,21 @@ where it can be extended. Step 7 of [Install](#install) registers the kernel.
 
 ## Zenodo record
 
-The four models, the retraining data, the TRACK benchmark, the real AGE
-validation set and the supplementary movies are archived in one Zenodo record,
+The four models, the retraining data, the TRACK and CUT benchmarks, the real
+AGE validation set and the supplementary movies are archived in one Zenodo
+record,
 DOI [10.5281/zenodo.23762033](https://doi.org/10.5281/zenodo.23762033),
 licensed CC BY-NC 4.0 (the u-track code inside the TRACK bundle keeps its GPL
 v3 licence). The record is in preparation; the DOI resolves once it is
 published.
 
-The record holds eight ZIP files, about 49 GB in all. To run BRANCH you need
+The record holds nine ZIP files, about 49 GB in all. To run BRANCH you need
 one of them, the models (2.4 GB:
 [Get the pretrained models](#get-the-pretrained-models)); the examples of this
 page need one or two more (0.9 GB and 12.3 GB:
 [Get an example movie](#get-an-example-movie)). The others hold the data the
-networks were trained on, the TRACK benchmark and the supplementary movies.
+networks were trained on, the TRACK and CUT benchmarks and the supplementary
+movies.
 
 Every ZIP unpacks to one top-level folder with `README.md`, `LICENSE` and a
 `SHA256SUMS.txt` that lists every other file. Each ZIP's `README.md` says what
