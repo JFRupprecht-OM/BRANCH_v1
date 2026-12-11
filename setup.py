@@ -11,7 +11,7 @@ from setuptools import find_packages, setup
 
 setup(
     name='branch-method',
-    version='0.1.0',
+    version='1.0.0',
     description='Conservative, modular implementation of the BRANCH method',
     package_dir={'': 'src'},
     packages=find_packages('src'),

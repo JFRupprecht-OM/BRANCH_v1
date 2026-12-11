@@ -30,7 +30,7 @@ not use base pip as a workaround.
 Replace the example path with the location of the clone:
 
 ```powershell
-cd C:\path\to\validation_method
+cd C:\path\to\BRANCH\BRANCH_v1
 Get-Location
 Test-Path .\environment.yml
 Test-Path .\pyproject.toml
@@ -137,7 +137,7 @@ SEG and BUD notebooks use this kernel.
 Do not recreate or reinstall the environment:
 
 ```powershell
-cd C:\path\to\validation_method
+cd C:\path\to\BRANCH\BRANCH_v1
 conda activate branch
 python -m jupyter lab
 ```
@@ -155,7 +155,7 @@ Deactivation does not delete the environment.
 When `environment.yml` or `pyproject.toml` changes:
 
 ```powershell
-cd C:\path\to\validation_method
+cd C:\path\to\BRANCH\BRANCH_v1
 conda activate branch
 conda env update --name branch --file environment.yml --prune
 python -m ipykernel install --user --name branch --display-name "Python 3 (BRANCH)"

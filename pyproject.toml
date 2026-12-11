@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "branch-method"
-version = "0.1.0"
+version = "1.0.0"
 description = "Conservative, modular implementation of the BRANCH method"
 # The canonical environment pins Python 3.10 and tests/shared/test_environment.py
 # asserts it, so the previous ">=3.8" was never true of a supported install.
