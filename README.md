@@ -15,30 +15,41 @@
 Segment, track, detect new branches, estimate local age and open loops in 2D time-lapse images of branching networks.
 
 **BRANCH** is a method for analysing 2D time-lapse images of branching
-networks. It was developed for Drosophila dendritic-arbor data and
-provides separate workflows for segmentation, topology-aware tracking,
-nascent-branch detection, local-age estimation, and loop opening. The Python
-distribution is named `branch-method` and the import package `branch`.
+networks. It was developed for Drosophila dendritic-arbor data, and it answers
+five questions about a movie of such a network, each with its own module:
+where the network is (SEG), how each branch tip moves (TRACK), where a new
+branch appears (BUD), how old each piece of branch is (AGE), and where the
+loops of the skeleton must be opened (CUT). [Background](#background) says
+what each module reads and writes.
 
 The repository packages BRANCH version `1.0.0`: the five scientific modules
 SEG, TRACK, BUD, AGE and CUT, and a napari plugin that runs the first four.
 The pretrained models of SEG, BUD and AGE, their training and validation data,
 the TRACK benchmark and the supplementary movies are archived in the
-[Zenodo record](#zenodo-record).
+[Zenodo record](#zenodo-record). The Python distribution is named
+`branch-method` and the import package `branch`.
+
+This page goes from an empty computer to a first result: [Install](#install),
+then [Usage](#usage). What it leaves out is one link away, in the
+[reference](docs/BRANCH_REFERENCE.md) and in the guide of each module, listed
+under [API](#api).
 
 ## Table of Contents
 
+- [Background](#background)
 - [Install](#install)
   - [Updating an existing installation](#updating-an-existing-installation)
   - [Dependencies](#dependencies)
   - [PyTorch build and graphics card](#pytorch-build-and-graphics-card)
-  - [Data, pretrained models, and outputs](#data-pretrained-models-and-outputs)
 - [Usage](#usage)
-  - [Check a fresh installation](#check-a-fresh-installation)
+  - [Get the pretrained models](#get-the-pretrained-models)
+  - [Get an example movie](#get-an-example-movie)
+  - [First run in napari](#first-run-in-napari)
   - [CLI](#cli)
-  - [Napari](#napari)
+  - [Your own movie](#your-own-movie)
   - [Python](#python)
   - [Tutorials](#tutorials)
+- [Zenodo record](#zenodo-record)
 - [Repository map](#repository-map)
 - [Testing and reproducibility](#testing-and-reproducibility)
 - [Citation](#citation)
@@ -46,6 +57,45 @@ the TRACK benchmark and the supplementary movies are archived in the
 - [Maintainers](#maintainers)
 - [Contributing](#contributing)
 - [License](#license)
+
+## Background
+
+BRANCH reads a **movie**: a 2D time-lapse recording stored as a grayscale TIFF
+file, with one image, or **frame**, per time point. The movies it was developed
+on show the membrane of a Drosophila dendritic arbor, the branched tree that a
+neuron extends from its cell body, the **soma**.
+
+Each module answers one question about the movie:
+
+| Module | Question | Reads | Writes | Pretrained model |
+| --- | --- | --- | --- | --- |
+| SEG | Where is the arbor in each frame? | the movie | a probability map, the binary mask obtained by thresholding it, and the **skeleton**: the mask thinned to lines one pixel wide | `seg-default`, and `seg-soma-default` for the soma |
+| TRACK | Which branch **tip** is which from one frame to the next, and how does the length of each branch change? | a skeleton in which the soma is marked | the trajectory of every tip and of every branch base, and the length of each branch over time | none |
+| BUD | Where and when does a new branch appear? | the movie, two consecutive frames at a time | a probability map of new branches | `bud-default` |
+| AGE | How long has each piece of branch been there? | the movie, 64 consecutive frames at a time | a map of the local age, in frames | `age-default` |
+| CUT | A skeleton can close into loops, for instance where two branches touch. Where should each loop be opened? | a skeleton in which the soma is marked, and two maps written by AGE | the skeleton with its loops opened, so that it is a tree | none |
+
+The modules are separate, and only some of them depend on another:
+
+- **TRACK and CUT read a skeleton**, so SEG comes before them.
+- **BUD and AGE read the movie itself** and need no other module.
+- **CUT also needs AGE**: it opens each loop at its least stable point, which
+  it reads from the two maps written by `python -m branch.age raw-maps`.
+
+SEG, BUD and AGE each run a neural network, and need its **pretrained model**,
+named in the last column: a file downloaded once, under
+[Get the pretrained models](#get-the-pretrained-models). TRACK and CUT are
+algorithms and need none.
+
+A few words used in this page:
+
+- **`TYX`**: the order of the axes in a movie file: time, then row, then
+  column. BRANCH reads `TYX` movies.
+- **Label stack**: a movie whose pixel values are names and not intensities,
+  for example `1` on the skeleton and `2` on the soma.
+- **Checkout**: the folder `BRANCH\BRANCH_v1` that step 2 of
+  [Install](#install) downloads. Its folder `data` is where BRANCH looks for
+  data and models and writes its results, unless you choose another place.
 
 ## Install
 
@@ -150,7 +200,8 @@ napari
 
 The first command prints `1.0.0`. The second opens a napari window, whose
 `Plugins` menu lists the four BRANCH entries described under
-[Napari](#napari). Close the window to return to the terminal.
+[First run in napari](#first-run-in-napari). Close the window to return to the
+terminal.
 
 With a graphics card, also check that PyTorch can compute on it:
 
@@ -175,10 +226,8 @@ python -m ipykernel install --user --name branch --display-name "Python 3 (BRANC
 The notebooks listed under [Tutorials](#tutorials) run on this kernel.
 
 **Next steps.** BRANCH is now installed, without models or data.
-[Data, pretrained models, and outputs](#data-pretrained-models-and-outputs)
-says how to get them from the Zenodo record.
-[Check a fresh installation](#check-a-fresh-installation) lists commands that
-work before that, and [CLI](#cli) gives one example per module.
+[Usage](#usage) gets them from the Zenodo record, then runs BRANCH on an
+example movie, in napari and from the command line.
 
 ### Updating an existing installation
 
@@ -199,244 +248,188 @@ python -m unittest tests.shared.test_environment -v
 
 ### Dependencies
 
-`environment.yml` pins Python 3.10 and installs the checkout in editable mode,
-with the `tutorials` and `napari` extras.
-Its Conda part takes Python and pip from the `conda-forge` channel only, so it
-behaves the same with Anaconda, Miniconda and Miniforge.
-`numpy`, `scipy`, `scikit-image` and `tifffile` are pinned exactly to the
-versions the packaged results were validated with (1.26.4, 1.11.4, 0.22.0 and
-2024.9.20), and `environment.yml` pins `torch==2.5.1` and
-`torchvision==0.20.1`.
-`scipy==1.11.4` is pinned because `scipy.ndimage.distance_transform_edt`
-produces the packaged regression-oracle values. `networkx` and `skan` are
-pinned exactly because the tracker's tie-breaking depends on the solver version
-(see the comments in [`pyproject.toml`](pyproject.toml)); `numba` and
-`llvmlite`, which compile the path code of `skan`, are pinned with them to the
-validated versions.
-The plugin is verified with napari 0.6.6. The `napari` extra holds `napari`
-below 0.8, the last series that installs on Python 3.10, and the `scipy` pin
-keeps it at 0.6.6, because napari 0.7 needs scipy 1.14 or newer.
+Nothing is installed by hand except the PyTorch build of step 5:
+`environment.yml` installs everything else into the one environment `branch`.
+The array, image and graph libraries are pinned to the exact versions the
+packaged results were validated with, so change the environment only through
+`environment.yml`. The [reference](docs/BRANCH_REFERENCE.md#dependencies)
+lists each pin and its reason.
 
 ### PyTorch build and graphics card
 
-CPU is the default device of the inference CLIs; TRACK itself is model-free.
-Full-size SEG, BUD, and AGE movies are best run on a compatible GPU.
 `environment.yml` installs PyTorch 2.5.1 from PyPI, which on Windows is a CPU
-build. The CUDA build to install over it depends on the graphics card:
+build: BRANCH then computes on the processor. Step 5 installs over it the
+build for your graphics card:
 
-| NVIDIA graphics card | Build to install | How |
+| NVIDIA graphics card | Command of step 5 | Build |
 | --- | --- | --- |
-| CUDA compute capability 5.0 to 9.0, that is up to the RTX 40 series; validated on the Quadro RTX 5000 of the reference environment only | `torch 2.5.1+cu121`, `torchvision 0.20.1+cu121`: the reference build | the first command of step 5 of [Install](#install) |
-| RTX 50 series and other Blackwell cards (compute capability 12.0) | `torch 2.14.1+cu130`, `torchvision 0.29.1+cu130`: the newer build | the second command of step 5, in place of the first |
+| Up to the RTX 40 series (validated on the Quadro RTX 5000 only) | the first | `torch 2.5.1+cu121`, `torchvision 0.20.1+cu121`: the reference build |
+| RTX 50 series and other Blackwell cards | the second, in place of the first | `torch 2.14.1+cu130`, `torchvision 0.29.1+cu130`: the newer build |
 
-**The reference build.** Every packaged result was produced with it, with CUDA
-on a Quadro RTX 5000, and AGE's bitwise validation covers that build on that
-card only.
+Every packaged result was produced with the reference build, on a Quadro RTX
+5000. The newer build was compared with it on two cards: its outputs are close
+to the reference ones but not bitwise equal, and segmentation masks, skeletons
+and TRACK tables are identical. On the Blackwell card the comparison was run
+with the environment variable `NVIDIA_TF32_OVERRIDE` set to `0`. Step 6 checks
+that the installed build can compute on your card. The
+[reference](docs/BRANCH_REFERENCE.md#pytorch-build-and-graphics-card) gives
+the numbers and their conditions, what that variable does, and what to do with
+any other card.
 
-**Blackwell cards.** The reference build contains no code for them: with it,
-`torch.cuda.is_available()` still prints `True`, and the first computation
-stops with `CUDA error: no kernel image is available for execution on the
-device` (measured on an RTX PRO 6000 Blackwell under Linux). The newer build
-runs on that card. Type its command as written, without `--force-reinstall
---no-deps`: the dependencies of PyTorch must follow its version. The command
-was run on Windows, where it changed `torch`, `torchvision` and `sympy` and no
-other package. Its CUDA 13 libraries need an
-NVIDIA driver of the 580 series or later. PyTorch 2.14.1 is the last release
-that installs on Python 3.10.
+## Usage
 
-**Agreement of the newer build with the reference.** The newer build was
-compared with the outputs of the reference build on the Quadro RTX 5000, on the
-examples of the [CLI](#cli) section: SEG, BUD and AGE with `--device cuda`
-(AGE on the first 73 frames of its movie), and TRACK:
+This section takes a fresh installation to a first result. It gets the
+pretrained models and an example movie, runs BRANCH on that movie in napari and
+from the command line, and then says what changes for your own movie.
 
-| Card | SEG and BUD probabilities | AGE | Segmentation masks, skeletons, TRACK tables |
-| --- | --- | --- | --- |
-| Quadro RTX 5000 (Windows) | within 4e-7 | about 3e-6 frame on average, 1e-4 frame at most | identical |
-| RTX PRO 6000 Blackwell (Linux), with `NVIDIA_TF32_OVERRIDE=0` | within 4e-6 | within 2e-5 frame on average | identical |
+Type every command in a terminal in which the `branch` environment is active
+(step 4 of [Install](#install)), from the folder `BRANCH\BRANCH_v1`.
 
-The outputs are close to the reference ones but not bitwise equal. On the
-Quadro RTX 5000 the test suite gave the same result with both builds.
+### Get the pretrained models
 
-**Reduced precision (TF32).** On cards from the RTX 30 series on, PyTorch
-computes convolutions in a reduced-precision mode by default; BRANCH does not
-change that setting. The Blackwell comparison above was run with the
-environment variable `NVIDIA_TF32_OVERRIDE` set to `0` before starting Python
-(`$env:NVIDIA_TF32_OVERRIDE = '0'` in PowerShell), which is NVIDIA's switch to
-disable the mode. Neither the effect of the mode on BRANCH outputs nor that of
-the switch has been measured, with either build. The Quadro RTX 5000 has no
-such mode.
+SEG, BUD and AGE each run a neural network. A **model** is the file that holds
+a trained network, and BRANCH knows its four models by an alias: `seg-default`
+and `seg-soma-default` for SEG (the arbor and the soma), `bud-default` for BUD
+and `age-default` for AGE. TRACK and CUT need no model.
 
-For any other case, pick a build with the official
-[PyTorch Start Locally selector](https://pytorch.org/get-started/locally/);
-no other build has been compared with the reference on Windows. Step 6 of
-[Install](#install) checks that the installed build can compute on the card.
+**Step 1. Download the models.** From the [Zenodo record](#zenodo-record),
+download `zenodo_branch_models_20261029_838a9345.zip` (2.4 GB). Do not unzip
+it.
 
-### Data, pretrained models, and outputs
-
-> Datasets and pretrained models come from the [Zenodo record](#zenodo-record)
-> and live in the Git-ignored `data/` folder; the source checkout is code only.
-> TRACK needs no model, only a semantic skeleton label stack.
-
-#### Path configuration
-
-Logical dataset keys are declared in [`config/datasets.json`](config/datasets.json)
-and resolved by `branch.shared.paths`. The supported resolution order is:
-
-| Resource | Resolution priority |
-| --- | --- |
-| Datasets | Explicit `--data-root`, then `VALIDATION_DATA_ROOT`, then repository-local `data/` |
-| Registered model cache | Explicit `--model-root`, then `VALIDATION_MODEL_ROOT`, then `VALIDATION_DATA_ROOT/models`, then repository-local `data/models/` |
-| Normal outputs | Explicit output flags, then `VALIDATION_OUTPUT_ROOT`, then repository-local `data/outputs/` |
-
-Normal resolved outputs belong below
-`data/outputs/<workflow>/<dataset-key>/` or the configured equivalent, never in
-an input dataset. These PowerShell assignments affect only the current shell
-session; replace the example paths with absolute paths on the local system:
+**Step 2. Install them.** Give the path of the downloaded file:
 
 ```powershell
-$env:VALIDATION_DATA_ROOT = 'C:\absolute\path\to\branch-data'
-$env:VALIDATION_MODEL_ROOT = 'C:\absolute\path\to\branch-models'
-$env:VALIDATION_OUTPUT_ROOT = 'C:\absolute\path\to\branch-outputs'
+python -m branch.models import-snapshot C:\downloads\zenodo_branch_models_20261029_838a9345.zip
 ```
 
-#### Representative local data
+This checks every file of the ZIP, then installs the four models in the
+folder `data\models` of the checkout. It prints one entry per model, each
+with `"status": "installed"`; a model that is already installed is reported
+as `already_present`. It took 25 seconds on the reference laptop.
 
-The current catalog identifies locally provisioned examples used by the module
-and Napari guides:
-
-| Use | Dataset key | Relative path |
-| --- | --- | --- |
-| SEG and BUD diagnostic movie | `new_branch_validation` | `MAX_24-03-02--ppkIII_ddaC_e3_A4_1min_10h_t1_158/movie.tif` |
-| TRACK semantic skeleton | `new_branch_validation` | `23.11.24 221NG overnight 30s Roper_movie-2_515/skeleton/skel_stack.tif` |
-| AGE full-length movie | `age_validation_real` | `class_I/23.11.23 221NG overnight 30s Roper_movie-1/movie_dt60s_ij_sift.tif` |
-
-`new_branch_validation` provides the 11-frame diagnostic movie and the TRACK
-example. AGE needs at least 64 frames, so its widget offers the ten full-length
-movies in `age_validation_real`. See
-[Napari example data](docs/BRANCH_NAPARI_EXAMPLE_DATA.md) for the provenance
-and selection of these catalogued files.
-
-#### Zenodo record
-
-The four models, the retraining data, the TRACK benchmark, the real AGE
-validation set and the supplementary movies are archived in one Zenodo record,
-DOI [10.5281/zenodo.23762033](https://doi.org/10.5281/zenodo.23762033),
-licensed CC BY-NC 4.0 (the u-track code inside the TRACK bundle keeps its GPL
-v3 licence). The record is in preparation; the DOI resolves once it is
-published. The record holds eight ZIP files, about
-49 GB in all. Every ZIP unpacks to one top-level folder with `README.md`,
-`LICENSE` and a `SHA256SUMS.txt` that lists every other file.
-
-| File | Size | Contents | Use |
-| --- | --- | --- | --- |
-| `zenodo_branch_models_20261029_838a9345.zip` | 2.4 GB | the four promoted models `seg-default`, `seg-soma-default`, `bud-default` and `age-default`: safetensors, release record, runtime specification and model card each | `python -m branch.models import-snapshot` (next section) |
-| `zenodo_branch_data_seg_20261029_1b87051e.zip` | 0.4 GB | SEG data: `membrane_training`, `skeletonization_training`, the `skeleton_loop` topology fixture, the delivered skeleton and soma training sets and the legacy scripts | data root |
-| `zenodo_branch_data_bud_20261029_5c422c3a.zip` | 0.9 GB | BUD data: `new_branch_training` (198 pairs), the `new_branch_validation` files read by `branch.bud campaign`, and the 2026-07-24 campaign manifest and splits | data root |
-| `zenodo_branch_data_age_20261029_527ce180.zip` | 26.4 GB | AGE data: `age_training` (132 train and 33 test pairs) with the legacy run's parameters, loss curve and commands | data root |
-| `zenodo_branch_data_age_real_20261029_92fe688f.zip` | 12.3 GB | `age_validation_real`: ten real movies (five class I, five class IV), their sparse ground-truth age and the packaged legacy predictions | data root |
-| `zenodo_branch_data_track_20261029_0f630beb.zip` | 0.1 GB | TRACK benchmark t1-20250921: ten simulated movies, BRANCH and u-track results and metrics, the vendored u-track, and the sealed run records | benchmark of record |
-| `zenodo_branch_supplementary_movies_20261112_5fc58036.zip` | 6.1 GB | the 24 supplementary movies, S1 to S9 in publication numbering, as TIFF stacks with their provenance records | view in Fiji or napari |
-| `zenodo_branch_supplementary_movies_avi_20261112_acc3762b.zip` | 0.2 GB | the nine supplementary movies S1 to S9 as playable AVI files (H.264), each joining the two recordings of its kind, with time stamp, scale bar and, for S7 to S9, the age colour scale | play in a video player |
-
-A large download occasionally arrives incomplete. The models ZIP is checked
-automatically when you install it (next section). To check any other ZIP, run
-this command in PowerShell, with the path of your downloaded file:
+**Step 3. Check that it worked.**
 
 ```powershell
-Get-FileHash C:\downloads\zenodo_branch_data_seg_20261029_1b87051e.zip -Algorithm MD5
+python -m branch.models verify seg-default
+```
+
+It reads the installed model again and prints a short report, in which
+`"integrity_verified"` is `true`. The same command checks the three other
+aliases.
+
+> **A message about `fetch`?** When a model is missing, SEG, BUD, AGE and the
+> napari widgets name a command `python -m branch.models fetch ...`. Run
+> `import-snapshot` in its place: the models are distributed only as the ZIP
+> of step 1.
+
+More: the [reference](docs/BRANCH_REFERENCE.md#pretrained-models) says how the
+models are checked and how to list, locate or move them.
+
+### Get an example movie
+
+The examples of this page run on movies of the [Zenodo record](#zenodo-record).
+Download the data ZIP of what you want to try:
+
+| To try | Download | Size |
+| --- | --- | --- |
+| SEG, BUD and TRACK | `zenodo_branch_data_bud_20261029_5c422c3a.zip` | 0.9 GB |
+| AGE, and the napari widgets AGE and TOT | `zenodo_branch_data_age_real_20261029_92fe688f.zip` | 12.3 GB |
+
+The examples of the first are 26 short movies of 11 frames, each with its
+skeleton. The second holds ten full-length movies: AGE reads 64 frames at a time, so 11
+frames are too few for it. CUT has no packaged example: it needs the skeleton
+and the movie of one full-length recording.
+
+**Step 1. Check the download.** A large download occasionally arrives
+incomplete. Run this command in PowerShell, with the path of your downloaded
+file:
+
+```powershell
+Get-FileHash C:\downloads\zenodo_branch_data_bud_20261029_5c422c3a.zip -Algorithm MD5
 ```
 
 Compare the code it prints with the one shown next to the file name on the
 Zenodo record page, after `md5:`. If the two are the same (upper or lower case
 does not matter), the download is complete; if they differ, download the file
-again.
+again. The models ZIP needs no such check: `import-snapshot` checks it.
 
-The `seg`, `bud`, `age` and `age_real` ZIPs mirror the catalog's relative
-paths under `<top folder>/data/`, so an extracted bundle is a data root: point
-`--data-root` or `VALIDATION_DATA_ROOT` at that `data/` folder, and merge the
-`data/` folders of several bundles into one to serve several modules. Each
-ZIP's `README.md` says what it contains, how to verify it and what it can
-retrain.
+**Step 2. Unzip it, and move its data into the checkout.** The ZIP unpacks to
+one folder, `zenodo_branch_data_bud_20261029`, which holds a folder `data`.
+Move the content of that `data` folder into `BRANCH\BRANCH_v1\data`, where
+BRANCH looks for its example movies. The `data` folders of several ZIPs merge
+there.
 
-#### Pretrained models
-
-BRANCH uses stable aliases for registry-pinned safetensors artifacts:
-
-| Alias | Use |
-| --- | --- |
-| `seg-default` | Membrane/skeleton SEG inference |
-| `seg-soma-default` | Separate 2025 soma inference through the public soma API and integrated Napari widget |
-| `bud-default` | Historical-profile BUD inference |
-| `age-default` | AGE inference with the promoted historical runtime |
-
-The four models come as the one snapshot ZIP of the Zenodo record above.
-Install them from the downloaded ZIP, without extracting it:
+**Step 3. Check that it worked.**
 
 ```powershell
-python -m branch.models import-snapshot C:\downloads\zenodo_branch_models_20261029_838a9345.zip
-python -m branch.models verify seg-default
-python -m branch.models verify seg-soma-default
-python -m branch.models verify bud-default
-python -m branch.models verify age-default
+Test-Path "data\transfer_13144390_files_f3836b6e\new_branches_v2_validation\new_branches_v2\MAX_24-03-02--ppkIII_ddaC_e3_A4_1min_10h_t1_158\movie.tif"
 ```
 
-`import-snapshot` checks every file of the ZIP against its `SHA256SUMS.txt`
-and every model against the registry pinned in
-[`config/model_registry.json`](config/model_registry.json), then installs each
-model into the content-addressed cache through the same staging and
-verification path as a download would use. A model that is already installed
-is reported as `already_present`; a cached file that disagrees with the
-registry is quarantined and the import stops. Use `--model-root` or
-`VALIDATION_MODEL_ROOT` to fill a cache elsewhere, and `--alias` to install a
-subset. See the
-[model registry guide](docs/BRANCH_MODEL_REGISTRY.md#installing-from-a-zenodo-model-snapshot).
+It prints `True`: the example movie is where BRANCH expects it.
 
-`branch.models` also manages the local model cache:
+> **Data on another disk?** BRANCH can read its data and models, and write its
+> results, elsewhere than in the checkout, through an option of each command
+> or a variable set in the terminal. The models are then looked for beside the
+> data, unless you say otherwise:
+> [Path configuration](docs/BRANCH_REFERENCE.md#path-configuration) gives the
+> rules.
+
+### First run in napari
+
+napari is an image viewer, and the BRANCH plugin adds four widgets to it. This
+first run segments the example movie and tracks its branch tips, without
+typing a command.
+
+**Step 1. Open napari:**
 
 ```powershell
-python -m branch.models list
-python -m branch.models where seg-default
-python -m branch.models verify seg-default
-python -m branch.models inspect seg-default
+napari
 ```
 
-When a model is missing, SEG, BUD, AGE, and the Napari widgets name the
-`python -m branch.models fetch ...` command; run `import-snapshot` in its
-place, since the registry carries no download URL. Every model is verified
-against the registry's hashes before use. Loading a legacy `.pth` checkpoint
-executes pickled code, so load only checkpoints from a trusted source.
+**Step 2. Open a BRANCH widget.** In the `Plugins` menu, choose
+`BRANCH.SEG + TRACK — Inference`. The widget opens with the 11-frame example
+movie already loaded, and loads its two models by itself. Above the **Run**
+button, a line reads "Ready for inference." If the **Model** line shows a
+`fetch` command instead, the models are not installed: go back to
+[Get the pretrained models](#get-the-pretrained-models).
 
-The SEG command below selects `seg-default`; `seg-soma-default` is a separate
-public soma model. BUD and AGE select `bud-default` and `age-default` with
-`--artifact`. Napari selects all applicable canonical aliases by default.
+**Step 3. Press Run.** The **Frame range** is already `0-10`, the eleven
+frames of the example. A progress bar follows the run, and **Cancel** stops it.
 
-## Usage
+**Step 4. Look at the result.** The results are added to the viewer as new
+layers over the movie; the time slider under the image goes through the
+frames. They are also saved, in a new folder for each run, below
+`data\outputs\napari\seg\`.
 
-### Check a fresh installation
+The three other widgets work the same way:
 
-After activating the `branch` environment, the following commands exercise the
-interfaces without requiring datasets or cached models:
+- `BRANCH.BUD — Inference` detects new branches, on the same example movie;
+- `BRANCH.AGE — Inference` estimates the local age. It needs a movie of at
+  least 64 frames, and offers the ten full-length movies of the second data
+  ZIP;
+- `BRANCH.TOT — Overall dynamics` runs the ticked stages (SEG, TRACK, BUD,
+  AGE) on one movie and shows them together: the membrane in grey, local
+  branch age in viridis, branch bases as orange diamonds, tip track ids, and
+  new branches as magenta outlines.
 
-```powershell
-conda activate branch
-python -c "import branch; print(branch.__version__)"
-python -m branch.models list
-python -m branch.seg --help
-python -m branch.track --help
-python -m branch.bud --help
-python -m branch.age --help
-python -m branch.cut --help
-python -m branch.models --help
-```
+The plugin performs no downloads, and every result comes from the same code as
+the command line. CUT has no widget: it runs from the command line.
 
-Each module has its own command, `python -m branch.<module>`.
+More: the [Napari operator guide](src/branch_napari/README.md), and the
+[reference](docs/BRANCH_REFERENCE.md#napari-widgets) for what each widget
+needs and where it saves.
 
 ### CLI
 
-These examples run once the catalogued data and the models are installed. They
-use the CPU; add `--device cuda` on a machine with a CUDA build of PyTorch.
+Each module has its own command, `python -m branch.<module>`; followed by
+`--help`, it lists what the module can do. The examples below run on the
+example movies. They use the processor (`--device cpu`); on a computer with
+the graphics-card build of step 5 of [Install](#install), write
+`--device cuda` instead. In every example, `--dataset` names the example data
+in which the file is looked up, and `--output-dir` or `--output` names the
+folder that receives the results. Use a new output directory for each run.
 
-SEG on the catalogued 11-frame diagnostic movie:
+**SEG: where is the arbor?** On the 11-frame example movie:
 
 ```powershell
 $segBudMovie = 'MAX_24-03-02--ppkIII_ddaC_e3_A4_1min_10h_t1_158/movie.tif'
@@ -446,7 +439,16 @@ python -m branch.seg infer $segBudMovie `
   --output-dir data/outputs/seg/readme-example
 ```
 
-BUD on the same movie:
+`--artifact seg-default` chooses the model, `--threshold 0.3` turns its
+probability map into a mask, and `--skeletonize` thins the mask into a
+skeleton. The command ends with `SEG outputs written to ...` and writes three
+TIFF files, each with one image per frame: `probability.tif`,
+`binary_mask.tif` and `skeleton.tif`. Open them in napari, by dragging them
+onto its window, or in Fiji. On the reference laptop the eleven frames took
+about two and a half minutes on the processor, and 18 seconds on its graphics
+card. More: the [SEG guide](src/branch/seg/README.md).
+
+**BUD: where does a new branch appear?** On the same movie:
 
 ```powershell
 $segBudMovie = 'MAX_24-03-02--ppkIII_ddaC_e3_A4_1min_10h_t1_158/movie.tif'
@@ -456,10 +458,15 @@ python -m branch.bud legacy-infer $segBudMovie `
   --output-dir data/outputs/bud/readme-example
 ```
 
-`legacy-infer` writes the probability output; event extraction is a separate
-downstream step. `--axes TYX` states the movie's axis order.
+`--axes TYX` states the movie's axis order. The command writes
+`probability.tif`, with one image per pair of consecutive frames (ten for
+this movie), and `run_manifest.json`, the record of the run. `legacy-infer`
+writes the probability output; event extraction is a separate downstream
+step. It took about six and a half minutes on the processor, and 27 seconds
+on the graphics card. More: the [BUD guide](src/branch/bud/README.md).
 
-AGE on a locally provisioned movie long enough for its 64-frame window:
+**AGE: how old is each piece of branch?** On a full-length movie of the second
+data ZIP:
 
 ```powershell
 $ageMovie = 'class_I/23.11.23 221NG overnight 30s Roper_movie-1/movie_dt60s_ij_sift.tif'
@@ -468,7 +475,19 @@ python -m branch.age infer $ageMovie `
   --device cpu --output data/outputs/age/readme-example
 ```
 
-TRACK on the verified semantic-label-stack example:
+AGE reads 64 frames at a time, so its result has 63 images fewer than the
+movie: 395 for the 458 frames of this one, the first for frame 63. The command
+writes `age_frames.tif`, the local age in frames, `validity_mask.tif`, which
+says where that age is valid, three other stacks and the record of the run:
+about 2.6 GB for this movie. The summary it prints ends with a list of
+`warnings`: they recall the known limits of the model and what BRANCH could
+not check in the file, and are not errors. It took 8 minutes on the graphics
+card of the reference laptop. It was not timed on the processor, where SEG and
+BUD are 8 to 14 times slower: write `--device cuda` when you can. More: the
+[AGE guide](src/branch/age/README.md).
+
+**TRACK: how does each tip move?** TRACK reads a skeleton, not a movie; the
+example data hold one for each movie:
 
 ```powershell
 $trackStack = '23.11.24 221NG overnight 30s Roper_movie-2_515/skeleton/skel_stack.tif'
@@ -479,15 +498,21 @@ python -m branch.track track $trackStack `
 ```
 
 The TRACK values `30`, `16`, and `3` are this example's acquisition interval,
-spatial calibration, and persistence threshold; set them for each movie. TRACK
-expects semantic labels in `{0, 1, 2, 3}`; TRACK
-[`preflight`](src/branch/track/README.md#verified-quick-start) and the
+spatial calibration, and persistence threshold; set them for each movie. In
+about ten seconds, the command prints a summary (here 158 tip tracks, 297
+branch-base tracks and 51 branches) and writes the track tables `tips.npz`
+and `junctions.npz`, three label stacks to lay over the movie (`tips.tif`,
+`roots.tif` and `tracked_trajectories.tif`), and one folder per branch with
+its `length_over_time.csv`. TRACK expects semantic labels in `{0, 1, 2, 3}`;
+TRACK [`preflight`](src/branch/track/README.md#verified-quick-start) and the
 [`semantic_skeleton` input contract](src/branch/track/README.md#inputs) show
-how to connect SEG output to TRACK.
+how to connect SEG output to TRACK. More: the
+[TRACK guide](src/branch/track/README.md).
 
-CUT opens the loops of a skeleton at its least stable points. It reads a
-skeleton label stack (`1` skeleton, `2` soma) and the two raw age maps that AGE
-writes for it:
+**CUT: where should a loop be opened?** CUT opens the loops of a skeleton at
+its least stable points. It reads a skeleton label stack (`1` skeleton, `2`
+soma) and the two raw age maps that AGE writes for the movie of the same
+recording. With your own `movie.tif` and `skel_stack.tif`:
 
 ```powershell
 python -m branch.age raw-maps movie.tif --artifact age-default --axes TYX `
@@ -498,69 +523,39 @@ python -m branch.cut run --labels skel_stack.tif `
   --output-dir data/outputs/cut/readme-example
 ```
 
-The loop-opening score on the packaged `skeleton_loop` frames needs no model:
+The first command writes the two maps. The second writes
+`neuron_structure.tif`, in which a pixel is `1` on the skeleton, `2` where a
+loop was cut and `3` on a soma node, with the list of the cuts in `cuts.json`
+and the record of the run in `manifest.json`. More: the
+[CUT guide](src/branch/cut/README.md), which also gives the score that
+compares loop-opening methods.
+
+### Your own movie
+
+BRANCH reads a movie that is a TIFF file of one grayscale channel, the
+membrane signal, with time as its first axis (`TYX`): at least 2 frames for
+SEG and BUD, at least 64 for AGE.
+
+**From the command line**, give the path of your file in place of the example
+path, and leave out `--dataset`:
 
 ```powershell
-python -m branch.cut evaluate --dataset skeleton_loop --ground-truth mask `
-  --structure neuron_structure_age=neuron_structure_age --skeleton trees=trees
+python -m branch.seg infer C:\movies\my_movie.tif `
+  --artifact seg-default --threshold 0.3 --skeletonize --device cpu `
+  --output-dir data/outputs/seg/my_movie
 ```
 
-Use a new output directory for each run.
+BUD and AGE ask you to state the axis order with `--axes TYX`: check it in
+your file first, since a TIFF does not always say which axis is time. TRACK
+needs the three values of its example for your movie: the acquisition
+interval, the spatial calibration, and the persistence threshold.
 
-### Napari
+**In napari**, the **Browse…** button of a widget's **Movie** row opens any
+other TIFF.
 
-The canonical environment includes the optional plugin dependencies:
-
-```powershell
-napari
-```
-
-In Napari, open `Plugins` and choose one of the exact registered widgets:
-
-- `BRANCH.SEG + TRACK — Inference`
-- `BRANCH.BUD — Inference`
-- `BRANCH.AGE — Inference`
-- `BRANCH.TOT — Overall dynamics`
-
-Select or load a movie, check its model status, choose a frame range, and run;
-the plugin performs no downloads. The first three widgets run one module each;
-BRANCH.TOT
-runs the ticked stages (SEG, TRACK, BUD, AGE) on one movie and shows them
-together as the picture of supplementary Movie S9: the membrane in grey, local
-branch age in viridis, branch bases as orange diamonds, tip track ids, and new
-branches as magenta outlines.
-
-The optional plugin is a thin integration layer over the public SEG, TRACK,
-BUD, and AGE APIs and, for the TOT picture, over `branch.presentation`, the
-compositor shared with the supplementary-movie tool; every result comes from
-the same code as the CLIs. CUT has no widget: it runs from the command line.
-
-| Widget | Minimum input | Required model aliases |
-| --- | --- | --- |
-| SEG + TRACK | Membrane grayscale `TYX` movie with at least 2 frames | `seg-default` and `seg-soma-default`; TRACK has no model |
-| BUD | Membrane grayscale `TYX` movie with at least 2 frames | `bud-default` |
-| AGE | Membrane grayscale `TYX` movie with at least 64 frames | `age-default` |
-| TOT | Membrane grayscale `TYX` movie with at least 64 frames when AGE is ticked, else 2 | the canonical aliases of the ticked stages |
-
-The widgets provide frame-range selection, progress, cancellation, provenance,
-and staged automatic outputs below
-`data/outputs/napari/<seg|bud|age|tot>/<movie-layer-name>/<movie-layer-name>__<UTC-run>/`
-or the configured
-`VALIDATION_OUTPUT_ROOT` equivalent. Startup examples are the catalogued local
-files above.
-
-The SEG + TRACK widget displays topology and trajectories; the calibrated
-branch-dynamics series come from the TRACK CLI, which takes each movie's frame
-interval, spatial calibration, and minimum persistence.
-The TOT widget saves its results by default: the picture
-as a TIFF in the supplementary-movie format, the tip and basis trajectories in
-TRACK's table format, the new-branch events in BUD's event format, and a run
-manifest. The tick box sits in its default view, under the Advanced
-configuration section; a disk-space alert appears under it, in orange, only
-when a save nears the free space on the output disk. Every widget shows its
-RAM estimate only when a run needs more than a fifth of the available RAM. The
-dense stage results are saved by their own widgets. See the
-[Napari operator guide](src/branch_napari/README.md) for details.
+BRANCH was developed for Drosophila dendritic-arbor data. The guide of each
+module says what its model was validated on, and its known limits: read it
+before measuring anything on another kind of image.
 
 ### Python
 
@@ -588,6 +583,31 @@ The active tutorial notebooks are:
 
 All six run on the `Python 3 (BRANCH)` kernel and use the installed data and
 models.
+
+The *minimal workflows* notebooks are the beginner path: they inspect the
+data, run a model and evaluate its output, one cell at a time. The *code
+architecture* notebooks explain how the code of a module is organised and
+where it can be extended. Step 7 of [Install](#install) registers the kernel.
+
+## Zenodo record
+
+The four models, the retraining data, the TRACK benchmark, the real AGE
+validation set and the supplementary movies are archived in one Zenodo record,
+DOI [10.5281/zenodo.23762033](https://doi.org/10.5281/zenodo.23762033),
+licensed CC BY-NC 4.0 (the u-track code inside the TRACK bundle keeps its GPL
+v3 licence). The record is in preparation; the DOI resolves once it is
+published.
+
+The record holds eight ZIP files, about 49 GB in all. To run BRANCH you need
+one of them, the models (2.4 GB:
+[Get the pretrained models](#get-the-pretrained-models)); the examples of this
+page need one or two more (0.9 GB and 12.3 GB:
+[Get an example movie](#get-an-example-movie)). The others hold the data the
+networks were trained on, the TRACK benchmark and the supplementary movies.
+
+Every ZIP unpacks to one top-level folder with `README.md`, `LICENSE` and a
+`SHA256SUMS.txt` that lists every other file. Each ZIP's `README.md` says what
+it contains, how to verify it and what it can retrain.
 
 ## Repository map
 
@@ -649,6 +669,7 @@ package guides are authoritative for module-specific inputs, schemas, metrics,
 and APIs:
 
 - [Project environment](docs/BRANCH_ENVIRONMENT.md)
+- [Reference: dependencies, PyTorch builds, paths, model cache, napari widgets](docs/BRANCH_REFERENCE.md)
 - [Model registry and local cache](docs/BRANCH_MODEL_REGISTRY.md)
 - [Napari example-data provenance](docs/BRANCH_NAPARI_EXAMPLE_DATA.md)
 - [SEG guide](src/branch/seg/README.md)
