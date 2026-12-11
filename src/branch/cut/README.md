@@ -64,17 +64,21 @@ python -m branch.cut run --labels skel_stack.tif --forward age_64_forward.tif --
 # Compare the result with another structure stack, frame by frame (exit status 1 if they differ)
 python -m branch.cut compare --result data/outputs/cut/local/my_movie/neuron_structure.tif --reference other/neuron_structure.tif
 
-# Score opened skeletons against the packaged ground truth
-python -m branch.cut evaluate --dataset skeleton_loop --ground-truth mask --structure neuron_structure_age=neuron_structure_age --skeleton trees=trees --output data/outputs/cut/skeleton_loop/wmae.json
+# Score opened skeletons against the reference of the benchmark
+python -m branch.cut evaluate --dataset skeleton_loop --ground-truth mask --structure age_default=neuron_structure_age_default --structure maps_2024=neuron_structure_age --skeleton trees=trees --output data/outputs/cut/skeleton_loop/wmae.json
 ```
 
-The last command was executed on the packaged `skeleton_loop` dataset
-(19 frames, under a minute) and prints, among other fields:
+The last command scores the benchmark of 19 frames (under a minute, no model)
+and writes, among other fields:
 
-| Method | WMAE, pairs up to 50 px (default) | WMAE, whole range (`--max-distance none`) |
-|---|---|---|
-| Branch.Cut (`neuron_structure_age`) | 3.98 px | 50.70 px |
-| TREES (`trees`) | 11.44 px | 72.00 px |
+| Method | Folder | WMAE, pairs up to 50 px (default) | WMAE, whole range (`--max-distance none`) |
+|---|---|---|---|
+| Branch.Cut with the released AGE model | `neuron_structure_age_default` | 4.62 px | 48.23 px |
+| Branch.Cut, structures of 2024 | `neuron_structure_age` | 3.98 px | 50.70 px |
+| TREES | `trees` | 11.44 px | 72.00 px |
+
+[The benchmark](#the-benchmark) says what the three folders are and where to
+get them.
 
 `run` was executed on a 458-frame movie of 1007 by 461 pixels in 2 min 9 s,
 with 1800 cuts.
@@ -178,9 +182,34 @@ opened skeleton.
    whatever its number of pairs. The WMAE is the weighted mean of the absolute
    differences, in pixels.
 
-On the packaged dataset: 216 probes of 19,000 are rejected for Branch.Cut and
-986 for TREES; 8,846,453 and 8,133,023 pairs of 9,490,500 are kept; up to
-50 px, 341,028 and 314,474 pairs are scored.
+### The benchmark
+
+The benchmark is the dataset `skeleton_loop`: 19 frames from seven recordings,
+each with a reference in which the contacts between branches are annotated.
+Its files are in the CUT ZIP of the Zenodo record,
+`zenodo_branch_data_cut_20261211_e114bcce.zip` (0.7 MB): move the content of
+its `data` folder into the `data` folder of the checkout, or give that folder
+with `--data-root`.
+
+| Folder | Content |
+|---|---|
+| `mask` | the reference: `1` skeleton, `2` root region, `3` contact point |
+| `neuron_structure_age_default` | the frames cut by this package on raw maps of the released AGE model (`age-default`) |
+| `neuron_structure_age` | the frames cut in 2024 by the original code, on the maps of an earlier AGE model |
+| `trees` | the skeletons rebuilt as trees with the TREES toolbox |
+
+With the defaults, the error is 4.62 px for Branch.Cut with the released AGE
+model, 3.98 px for the structures of 2024 and 11.44 px for TREES. The first two
+differ by the AGE model only: both were cut on the skeletons of 2024, and the
+two sets of age maps differ by 6 to 12 frames on the skeleton. When the pooled
+error is split by frame, with the weights of the pooled error, the released
+model gives the lower value in 7 of the 19 frames and the higher in 12, and it
+is lower than TREES in 18. No error is defined for a single frame.
+
+216 probes of 19,000 are rejected for both Branch.Cut sets and 986 for TREES.
+For the structures of 2024 and for TREES, 8,846,453 and 8,133,023 pairs of
+9,490,500 are kept; up to 50 px, 341,177 pairs are scored for the released
+model, 341,028 for the structures of 2024 and 314,474 for TREES.
 
 ### Options
 
@@ -194,9 +223,9 @@ On the packaged dataset: 216 probes of 19,000 are rejected for Branch.Cut and
 | `--n-probe-points`, `--seed` | `1000`, `12345` | Probe sampling |
 | `--probes`, `--write-probes` | | Read the probe points from a JSON file, or save the ones drawn |
 
-Values on the packaged dataset, Branch.Cut and TREES:
+Values on the benchmark for other settings, with the structures of 2024:
 
-| Setting | Branch.Cut | TREES |
+| Setting | Branch.Cut, 2024 | TREES |
 |---|---|---|
 | Default: up to 50 px, 50 bins, equal weight per bin | 3.98 | 11.44 |
 | Integer distances up to 50 px, equal weight per distance | 3.97 | 11.45 |
@@ -303,6 +332,16 @@ paths, nodes and cycles. Both are pinned exactly in `pyproject.toml`, and
   The packaged frames show the same.
 - **A structure smaller than 200 pixels is removed entirely**, and its frame
   comes out empty.
+- **A loop that leaves the soma and returns to it is not opened.** An edge
+  between two soma nodes is never cut. Of 777 frames examined (the 19 of the
+  benchmark, and two movies of 458 and 300 frames), 776 come out without any
+  closed loop, and one keeps a loop of that kind.
+- **The evaluation can close small loops inside the soma.** To score a
+  structure it joins the root pixels to their centroid by straight lines. In
+  the 19 benchmark frames these lines close 6 loops of 10 pixels or more in the
+  scored skeleton, although the structures themselves hold none. The reference
+  of the benchmark keeps 26 loops of that size once its contact points are
+  dropped, so it is not a tree either.
 - **No ground truth of the cut positions is used by `run`.** The WMAE measures
   path lengths, not whether a cut sits on an annotated contact point.
 - **Each method is scored on its own pairs** (see above), so two WMAE values

@@ -186,6 +186,83 @@ def cross_check(inventory: Mapping[str, Any], data_root: PathLike) -> Dict[str, 
         checks["d_originals_identical"] = discovery_cross_check(inventory, root)
     elif bundle == "movies":
         checks.update(movie_cross_checks(inventory, root))
+    elif bundle == "cut":
+        checks.update(cut_cross_checks(inventory, root))
+    return checks
+
+
+def _cut_wmae(folders: Mapping[str, Path]) -> Dict[str, Dict[str, Any]]:
+    """The loop-opening error of each method, computed by ``branch.cut`` with its defaults."""
+    from branch.cut.evaluation import evaluate_open_cycles
+
+    report = evaluate_open_cycles(
+        folders["mask"],
+        {
+            "age_default": (folders["age_default"], "structure"),
+            "maps_2024": (folders["maps_2024"], "structure"),
+            "trees": (folders["trees"], "skeleton"),
+        },
+    )
+    return {
+        label: {
+            "wmae": float(method["wmae"]),
+            "scored_pairs": int(method["scored_pairs"]),
+            "rejected_probes": int(method["rejected_probes"]),
+        }
+        for label, method in report["methods"].items()
+    }
+
+
+def cut_cross_checks(inventory: Mapping[str, Any], root: Path) -> Dict[str, Any]:
+    """The CUT benchmark: same frames everywhere, the run's own checksums, and the published error."""
+    from .spec import CUT_AGE_DEFAULT_FOLDER, CUT_AGE_DEFAULT_RUN, CUT_WMAE_EXPECTED, SKELETON_LOOP
+
+    benchmark = _by_source(inventory, "skeleton_loop_cut_benchmark")
+    structures = _by_source(inventory, "cut_age_default_structures")
+    dataset = next(item["source_path"] for item in inventory["sources"] if item["name"] == "skeleton_loop_cut_benchmark")
+    checks: Dict[str, Any] = {}
+
+    # The structures of the released model go next to the 2024 ones, inside the dataset folder.
+    prefix = next(item["archive_prefix"] for item in inventory["sources"] if item["name"] == "cut_age_default_structures")
+    checks["structures_sit_in_the_dataset_folder"] = {
+        "archive_prefix": prefix,
+        "ok": dataset == SKELETON_LOOP and prefix == f"data/{dataset}/{CUT_AGE_DEFAULT_FOLDER}",
+    }
+
+    # Every method holds one file for every reference frame.
+    frames = sorted(name[len("mask/"):] for name in benchmark if name.startswith("mask/"))
+    missing = {
+        "neuron_structure_age": [f for f in frames if f"neuron_structure_age/{f}" not in benchmark],
+        "trees": [f for f in frames if f"trees/{f}" not in benchmark],
+        CUT_AGE_DEFAULT_FOLDER: [f for f in frames if f not in structures],
+    }
+    extra = sorted(set(structures) - set(frames))
+    checks["one_file_per_reference_frame"] = {
+        "frames": len(frames), "missing": missing, "structures_without_a_frame": extra,
+        "ok": bool(frames) and not any(missing.values()) and not extra,
+    }
+
+    # The structures are the files the run recorded.
+    recorded = {}
+    for line in (root / CUT_AGE_DEFAULT_RUN / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines():
+        digest, _, name = line.partition(" ")
+        name = name.strip().lstrip("*")
+        if name.startswith("./structure_age_default/"):
+            recorded[name[len("./structure_age_default/"):]] = digest
+    checks["structures_match_the_run_checksums"] = _compare(structures, recorded)
+
+    # The published numbers come out of the selected files.
+    measured = _cut_wmae({
+        "mask": root / dataset / "mask",
+        "maps_2024": root / dataset / "neuron_structure_age",
+        "trees": root / dataset / "trees",
+        "age_default": root / CUT_AGE_DEFAULT_RUN / "structure_age_default",
+    })
+    differ = sorted(
+        label for label, expected in CUT_WMAE_EXPECTED.items()
+        if label not in measured or abs(measured[label]["wmae"] - expected) > 1e-9
+    )
+    checks["wmae"] = {"expected": dict(CUT_WMAE_EXPECTED), "measured": measured, "differ": differ, "ok": not differ}
     return checks
 
 

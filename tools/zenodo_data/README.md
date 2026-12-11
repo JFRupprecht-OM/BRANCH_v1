@@ -32,6 +32,15 @@ sparse label movies shrink about 400-fold. Its inventory checks every file
 against the runs' own `checksums.sha256`, `working_copies.jsonl` and u-track
 `MANIFEST.sha256`. It is not the data set behind the published TRACK table.
 
+The `cut` bundle (owner decision 2026-12-11) packs the loop-opening benchmark
+of BRANCH.Cut on the 19 annotated frames of `skeleton_loop`: the reference
+masks, the structures cut by `branch.cut` on raw maps of the released AGE
+model, the structures of 2024, the TREES skeletons, and the record of the run
+that cut the first. It holds label images only and is deflated. Its inventory
+checks that every method has one file per reference frame, that the structures
+equal the run's own checksums, and that `branch.cut` computes the published
+errors again from the selected files; the build stops if one value differs.
+
 None of the four promoted models was trained by repository code. `bud-default`
 cannot be retrained at all, because its training set and its parent checkpoint
 were not delivered. Each bundle's README states what can and cannot be retrained.

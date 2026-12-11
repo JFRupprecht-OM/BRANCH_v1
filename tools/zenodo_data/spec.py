@@ -19,12 +19,13 @@ SOMA_CODE = f"{DELIVERY}/0000Neurons_Code/segmentation_soma_branche_principale"
 AGE_EXPERIMENT = f"{DELIVERY}/0000Neurons_Expce/age_estimation_64_mse_mask_last_frame_only_weighted"
 AGE_LEGACY_CODE = f"{DELIVERY}/0000Neurons_Code/unet_segmentation_public"
 
-BUNDLES = ("seg", "bud", "age", "track", "age_real", "movies")
+BUNDLES = ("seg", "bud", "age", "track", "age_real", "movies", "cut")
 # The TRACK stacks are sparse label images that deflate to about 0.25 %, and the
 # real AGE validation set to about two thirds (sparse truth 0.4 %, movies 61 %,
-# packaged predictions 90 %). The other bundles hold TIFFs that barely compress
-# and stay ZIP_STORED, so their archives rebuild byte for byte.
-DEFLATED_BUNDLES = ("track", "age_real")
+# packaged predictions 90 %). The CUT benchmark holds label images only. The
+# other bundles hold TIFFs that barely compress and stay ZIP_STORED, so their
+# archives rebuild byte for byte.
+DEFLATED_BUNDLES = ("track", "age_real", "cut")
 
 # Sealed validation runs that hold the TRACK benchmark t1-20250921 (owner
 # decision 2026-10-29: upload it, labelled as a new benchmark, not the
@@ -49,6 +50,23 @@ MOVIE_VERIFY = "outputs/supplementary_movies/verify_20261112/verify_after_batch4
 # current S10 (overall dynamics) is published as S9. Repository names are unchanged.
 MOVIE_PUBLICATION_RENAMES = (("S10_ClassIV_overall_dynamics_", "S9_ClassIV_overall_dynamics_"),)
 ARCHIVE_TOPS = {"movies": "zenodo_branch_supplementary_movies"}
+
+# CUT benchmark (owner decision 2026-12-11): the loop-opening benchmark on the 19
+# annotated frames of `skeleton_loop`, so that its error can be computed again
+# from the record. The structures cut on raw maps of the released AGE model come
+# from the run below; inside the archive they sit next to the 2024 structures,
+# in the dataset folder, so that one `branch.cut evaluate` command reads all.
+SKELETON_LOOP = "transfer_13144390_files_f3836b6e/final_skeleton_and_loop/final_skeleton_and_loop"
+CUT_AGE_DEFAULT_RUN = "outputs/cut/age_default_19frames_20261210"
+CUT_AGE_DEFAULT_FOLDER = "neuron_structure_age_default"
+# The loop-opening error of the paper's benchmark, as `branch.cut evaluate` gives
+# it with its defaults (pairs up to 50 px, 50 bins). The inventory computes it
+# again from the selected files and stops the build when a value differs.
+CUT_WMAE_EXPECTED = {
+    "age_default": 4.620238854949961,
+    "maps_2024": 3.9806145426967454,
+    "trees": 11.437680849898383,
+}
 
 
 @dataclass(frozen=True)
@@ -258,6 +276,34 @@ MOVIE_SOURCES: Tuple[Source, ...] = (
     ),
 )
 SOURCES = SOURCES + MOVIE_SOURCES
+
+
+CUT_SOURCES: Tuple[Source, ...] = (
+    Source(
+        "cut", "skeleton_loop_cut_benchmark", "skeleton_loop", None,
+        (
+            "mask/*.tif", "neuron_structure_age/*.tif", "trees/*.tif",
+            "topology_metrics_open_cycles/metrics.json", "topology_metrics_open_cycles/probe_points.json",
+        ),
+        61,
+        "(R) catalog key skeleton_loop subset read by `python -m branch.cut evaluate`: the 19 reference "
+        "masks, the 19 BRANCH.Cut structures of 2024, the TREES skeletons (21, of which 19 match a "
+        "reference frame), and the metrics and probe points of the original evaluation.",
+    ),
+    Source(
+        "cut", "cut_age_default_structures", None, f"{CUT_AGE_DEFAULT_RUN}/structure_age_default", ("*.tif",), 19,
+        "The 19 frames cut by `branch.cut` on raw age maps of the released AGE model (`age-default`), on "
+        "the skeletons of 2024.",
+        archive_prefix=f"data/{SKELETON_LOOP}/{CUT_AGE_DEFAULT_FOLDER}",
+    ),
+    Source(
+        "cut", "cut_age_default_run", None, CUT_AGE_DEFAULT_RUN,
+        ("age_default_19frames.json", "scripts/age_default_19frames.py"), 2,
+        "Record of the run that cut them (model, runtime, counts per frame, errors per bin) and its script.",
+        kind="provenance",
+    ),
+)
+SOURCES = SOURCES + CUT_SOURCES
 
 
 def sources_for(bundle: str) -> Tuple[Source, ...]:

@@ -256,6 +256,150 @@ class AgeRealBundleTests(unittest.TestCase):
             self.assertEqual(check["differ"], ["real/class_I/m1/movie_dt60s_ij_sift.tif"])
 
 
+class CutBundleTests(unittest.TestCase):
+    """The loop-opening benchmark: same frames everywhere, the run's checksums, the published error."""
+
+    FRAMES = ("movie-a-12.tif", "movie-b-7.tif")
+
+    def setUp(self) -> None:
+        from dataclasses import replace
+
+        from tools.zenodo_data import spec
+
+        self.spec = spec
+        self.temporary = tempfile.TemporaryDirectory()
+        base = Path(self.temporary.name)
+        self.data = base / "data"
+        self.output = base / "out"
+        self.dataset = self.data / spec.SKELETON_LOOP
+        self.run = self.data / spec.CUT_AGE_DEFAULT_RUN
+        for value, folder in enumerate(("mask", "neuron_structure_age", "trees"), start=1):
+            for index, name in enumerate(self.FRAMES):
+                self._write(self.dataset / folder / name, value + index)
+        self._write(self.dataset / "trees" / "movie-c-3.tif", 9)          # a TREES frame without a reference
+        metrics = self.dataset / "topology_metrics_open_cycles"
+        metrics.mkdir(parents=True)
+        (metrics / "metrics.json").write_text("{}\n", encoding="utf-8")
+        (metrics / "probe_points.json").write_text("{}\n", encoding="utf-8")
+        for index, name in enumerate(self.FRAMES):
+            self._write(self.run / "structure_age_default" / name, 20 + index)
+        (self.run / "scripts").mkdir(parents=True)
+        (self.run / "scripts" / "age_default_19frames.py").write_text("# the run script\n", encoding="utf-8")
+        (self.run / "age_default_19frames.json").write_text('{"artifact": "age-default"}\n', encoding="utf-8")
+        self._write_run_checksums()
+        counts = {"skeleton_loop_cut_benchmark": 9, "cut_age_default_structures": 2, "cut_age_default_run": 2}
+        self.sources = tuple(replace(source, expected_files=counts[source.name]) for source in spec.CUT_SOURCES)
+        self.measured = {
+            label: {"wmae": value, "scored_pairs": 1000 + index, "rejected_probes": index}
+            for index, (label, value) in enumerate(spec.CUT_WMAE_EXPECTED.items())
+        }
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    @staticmethod
+    def _write(path: Path, value: int) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tifffile.imwrite(str(path), np.full((16, 16), value, dtype=np.uint8))
+
+    def _write_run_checksums(self) -> None:
+        lines = [
+            f"{_sha(self.run / 'structure_age_default' / name)} *./structure_age_default/{name}"
+            for name in self.FRAMES
+        ]
+        lines.append(f"{'0' * 64} *./planes_age_default/ignored.npz")
+        (self.run / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def _inventory(self) -> Path:
+        with patch.object(inventory_module, "sources_for", lambda bundle: self.sources), \
+                patch.object(inventory_module, "_cut_wmae", lambda folders: self.measured):
+            inventory = inventory_module.inventory_bundle("cut", self.data)
+            inventory["cross_checks"] = inventory_module.cross_check(inventory, self.data)
+        path = Path(self.temporary.name) / "inventory_cut.json"
+        path.write_text(json.dumps(inventory, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        return path
+
+    def test_cross_checks_accept_a_complete_benchmark(self) -> None:
+        inventory = json.loads(self._inventory().read_text(encoding="utf-8"))
+        checks = inventory["cross_checks"]
+        self.assertEqual(
+            sorted(checks),
+            ["one_file_per_reference_frame", "structures_match_the_run_checksums",
+             "structures_sit_in_the_dataset_folder", "wmae"],
+        )
+        self.assertTrue(all(check["ok"] for check in checks.values()), checks)
+        self.assertEqual(checks["one_file_per_reference_frame"]["frames"], 2)
+        paths = {row["archive_path"] for row in inventory["files"]}
+        prefix = f"data/{self.spec.SKELETON_LOOP}"
+        self.assertIn(f"{prefix}/mask/movie-a-12.tif", paths)
+        self.assertIn(f"{prefix}/neuron_structure_age_default/movie-a-12.tif", paths)
+        self.assertIn("provenance/cut_age_default_run/scripts/age_default_19frames.py", paths)
+
+    def test_a_structure_that_differs_from_the_run_record_is_flagged(self) -> None:
+        self._write(self.run / "structure_age_default" / self.FRAMES[0], 99)
+        path = self._inventory()
+        check = json.loads(path.read_text(encoding="utf-8"))["cross_checks"]["structures_match_the_run_checksums"]
+        self.assertFalse(check["ok"])
+        self.assertEqual(check["differ"], [self.FRAMES[0]])
+        with self.assertRaisesRegex(DataBundleError, "cross-checks failed"):
+            build_bundle(path, self.data, self.output, release_date="20261211", minimum_free_bytes=0)
+
+    def test_a_method_without_a_reference_frame_is_flagged(self) -> None:
+        from dataclasses import replace
+
+        (self.dataset / "neuron_structure_age" / self.FRAMES[1]).unlink()
+        self.sources = tuple(
+            replace(source, expected_files=8) if source.name == "skeleton_loop_cut_benchmark" else source
+            for source in self.sources
+        )
+        check = json.loads(self._inventory().read_text(encoding="utf-8"))["cross_checks"]["one_file_per_reference_frame"]
+        self.assertFalse(check["ok"])
+        self.assertEqual(check["missing"]["neuron_structure_age"], [self.FRAMES[1]])
+
+    def test_an_error_that_differs_from_the_published_one_stops_the_build(self) -> None:
+        self.measured["age_default"]["wmae"] += 0.01
+        path = self._inventory()
+        check = json.loads(path.read_text(encoding="utf-8"))["cross_checks"]["wmae"]
+        self.assertFalse(check["ok"])
+        self.assertEqual(check["differ"], ["age_default"])
+        with self.assertRaisesRegex(DataBundleError, "cross-checks failed"):
+            build_bundle(path, self.data, self.output, release_date="20261211", minimum_free_bytes=0)
+
+    def test_cut_bundle_is_deflated_and_its_readme_gives_the_command_and_the_errors(self) -> None:
+        inventory = self._inventory()
+        first = build_bundle(inventory, self.data, self.output / "a", release_date="20261211", minimum_free_bytes=0)
+        second = build_bundle(inventory, self.data, self.output / "b", release_date="20261211", minimum_free_bytes=0)
+        self.assertEqual(first["sha256"], second["sha256"])
+        self.assertEqual(first["compression"], "deflate")
+        top = "zenodo_branch_data_cut_20261211/"
+        prefix = f"{top}data/{self.spec.SKELETON_LOOP}/"
+        with zipfile.ZipFile(first["zip_path"]) as archive:
+            structure = archive.getinfo(prefix + "neuron_structure_age_default/movie-b-7.tif")
+            self.assertEqual(structure.compress_type, zipfile.ZIP_DEFLATED)
+            self.assertEqual(
+                archive.read(structure), (self.run / "structure_age_default" / "movie-b-7.tif").read_bytes()
+            )
+            readme_text = archive.read(top + "README.md").decode("utf-8")
+        for fragment in (
+            "python -m branch.cut evaluate --data-root '<dest>\\zenodo_branch_data_cut_20261211\\data' "
+            "--dataset skeleton_loop `",
+            "--structure age_default=neuron_structure_age_default `",
+            "--structure maps_2024=neuron_structure_age `",
+            "| BRANCH.Cut with the released AGE model | `neuron_structure_age_default/` | 4.62 | 1000 |",
+            "| BRANCH.Cut, 2024 structures | `neuron_structure_age/` | 3.98 | 1001 |",
+            "| TREES | `trees/` | 11.44 | 1002 |",
+            "| `trees/` | TREES | 3 |",
+            "the cuts can be scored from it, not computed again",
+        ):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, readme_text)
+        # The README describes content only: no status of the record, no local path.
+        self.assertNotIn("## Status", readme_text)
+        # The command names the data root itself: an environment variable would also move the model cache.
+        self.assertNotIn("VALIDATION_DATA_ROOT", readme_text)
+        self.assertNotIn(str(self.data), readme_text)
+
+
 class MovieBundleTests(unittest.TestCase):
     MOVIES = ("S1_ClassI_dynamics_v1.tif", "S10_ClassIV_overall_dynamics_v1.tif")
 

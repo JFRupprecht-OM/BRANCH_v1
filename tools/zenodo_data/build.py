@@ -454,6 +454,126 @@ def movies_readme(top: str, inventory: Mapping[str, Any], year: int, data_root: 
     return "\n".join(lines) + "\n"
 
 
+CUT_PARTS = (
+    ("mask", "Reference", "Reference label images: `1` skeleton, `2` root region, `3` contact point between two "
+     "branches. Dropping the contact points opens the loops of the reference."),
+    ("neuron_structure_age_default", "BRANCH.Cut, released AGE model", "Structures cut by `branch.cut` on raw age "
+     "maps of the released AGE model (`age-default`): `1` skeleton, `2` cut pixel, `3` root pixel."),
+    ("neuron_structure_age", "BRANCH.Cut, 2024", "Structures cut in 2024 by the original code, on the age maps of "
+     "an earlier AGE model; same labels."),
+    ("trees", "TREES", "Skeletons rebuilt as trees with the TREES toolbox. 19 of the 21 match a reference frame."),
+    ("topology_metrics_open_cycles", "Original evaluation", "`metrics.json` and `probe_points.json` written by the "
+     "original evaluation script, which scores every path length."),
+)
+CUT_METHODS = (
+    ("age_default", "BRANCH.Cut with the released AGE model", "neuron_structure_age_default"),
+    ("maps_2024", "BRANCH.Cut, 2024 structures", "neuron_structure_age"),
+    ("trees", "TREES", "trees"),
+)
+
+
+def cut_readme(top: str, inventory: Mapping[str, Any], year: int) -> str:
+    dataset = _source_path(inventory, "skeleton_loop_cut_benchmark")
+    data = f"data/{dataset}"
+    counts: Dict[str, List[int]] = {}
+    for row in inventory["files"]:
+        if row["archive_path"].startswith(data + "/"):
+            folder = row["archive_path"][len(data) + 1:].split("/")[0]
+            entry = counts.setdefault(folder, [0, 0])
+            entry[0] += 1
+            entry[1] += row["bytes"]
+    measured = inventory.get("cross_checks", {}).get("wmae", {}).get("measured")
+    if not measured:
+        raise DataBundleError("The CUT README needs the error measured by the inventory cross-check")
+    lines = [
+        f"# BRANCH CUT benchmark, loop opening on 19 annotated frames: `{top}`",
+        "",
+        f"The benchmark of BRANCH.Cut ({MANUSCRIPT_TITLE}; {', '.join(MANUSCRIPT_AUTHORS)}): 19 frames of "
+        "Drosophila sensory neurons from seven recordings. Each frame comes with its reference skeleton, on "
+        "which the contacts between branches are annotated, and with the loop-free skeleton of three methods. "
+        "Scoring them needs no model.",
+        "",
+        f"All folders are under `{data}/`. One file per frame, with the same file name in every folder.",
+        "",
+        "| Folder | Method | Files | Bytes | Content |",
+        "|---|---|---|---|---|",
+    ]
+    for folder, method, content in CUT_PARTS:
+        files, size = counts.get(folder, (0, 0))
+        lines.append(f"| `{folder}/` | {method} | {files} | {size} | {content} |")
+    lines += [
+        "",
+        "`provenance/cut_age_default_run/` holds the record of the run that cut the structures of the released "
+        "AGE model (model, runtime, counts per frame, errors per bin) and the script of that run.",
+        "",
+        "## Loop-opening error",
+        "",
+        "The error compares path lengths along the predicted and the reference skeletons, between pairs of "
+        "points drawn on the reference. It is the weighted mean absolute error (WMAE), in pixels, over the pairs "
+        "at most 50 pixels apart along the reference, in 50 bins of equal weight. Computed from the files of "
+        "this archive:",
+        "",
+        "| Method | Folder | WMAE (pixels) | Pairs scored |",
+        "|---|---|---|---|",
+    ]
+    for label, method, folder in CUT_METHODS:
+        value = measured[label]
+        lines.append(f"| {method} | `{folder}/` | {value['wmae']:.2f} | {value['scored_pairs']} |")
+    lines += [
+        "",
+        "Each method is scored on its own pairs: a pair is left out when one of its points has no predicted "
+        "pixel within 5 pixels, or when the prediction holds no path between the two.",
+        "",
+        "## Unpack",
+        "",
+        "The archive is a standard ZIP (deflate). Extracting needs about "
+        f"{max(1, round(inventory['bytes'] / 1e6))} MB of free disk space and restores the exact original bytes. "
+        "Use one of:",
+        "",
+        "```text",
+        "python -m zipfile -e <archive>.zip <dest>     # any OS, Python 3",
+        "tar -xf <archive>.zip -C <dest>               # Windows 10+, macOS, Linux",
+        "7-Zip: Extract here",
+        "```",
+        "",
+        f"Then, inside `<dest>/{top}`, check every file with `sha256sum --check {CHECKSUM_FILE}`.",
+        "",
+        "## Compute the error again (from a BRANCH checkout in the `branch` environment)",
+        "",
+        "`data/` keeps the BRANCH data-root paths, so `--data-root` can point at it; nothing else of the "
+        "installation is affected. The command takes about a minute on a processor and writes a report whose "
+        "fields `methods.<label>.wmae` are the three values of the table:",
+        "",
+        "```powershell",
+        f"python -m branch.cut evaluate --data-root '<dest>\\{top}\\data' --dataset skeleton_loop `",
+        "  --ground-truth mask `",
+        "  --structure age_default=neuron_structure_age_default `",
+        "  --structure maps_2024=neuron_structure_age `",
+        "  --skeleton trees=trees --output <out>\\wmae.json",
+        "```",
+        "",
+        "With `--max-distance none` the command scores every path length, as the original evaluation did.",
+        "",
+        "## Limits",
+        "",
+        "- The structures of the released AGE model were cut on the skeletons of 2024. Those skeleton stacks "
+        "and the age maps are not in this archive: the cuts can be scored from it, not computed again.",
+        "- The 2024 structures were cut by the original code, on the maps of an earlier AGE model than the "
+        "released one. On the inputs of 2024, `branch.cut` gives the same structure for 18 of the 19 frames and "
+        "differs by 2 pixels on the last.",
+        "- The settings of the TREES runs are not recorded.",
+        "- The CUT guide of the BRANCH repository (`src/branch/cut/README.md`) describes how the error is "
+        "computed, including two behaviours of the original evaluation script that are kept.",
+        "",
+        "## Licence",
+        "",
+        f"{copyright_line(year)}.",
+        "",
+        f"Licensed under the {LICENSE_NAME}, {LICENSE_URL}. The full legal code is in `LICENSE`.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def _source_path(inventory: Mapping[str, Any], name: str) -> str:
     return next((item["source_path"] for item in inventory["sources"] if item["name"] == name), f"<{name}>")
 
@@ -470,6 +590,8 @@ def readme(top: str, inventory: Mapping[str, Any], year: int, data_root: Optiona
         if data_root is None:
             raise DataBundleError("The movie README needs the data root to read the movie records")
         return movies_readme(top, inventory, year, data_root)
+    if bundle == "cut":
+        return cut_readme(top, inventory, year)
     paths = {"top": top}
     if bundle == "seg":
         paths["soma_path"] = _source_path(inventory, "seg_soma_default_legacy_training_data").replace("/", "\\")
