@@ -667,11 +667,13 @@ def _forward_field(
     ), warnings
 
 
-DEFAULT_RUNTIME_FORWARD_ONLY_REFUSAL = (
-    "age-default runs its promoted runtime historical_train_bn_b1_v1 by default, which is "
-    "validated for forward age only; request runtime='safe_eval_minimal_cover_v1' (CLI "
-    "--runtime safe_eval_minimal_cover_v1) for reverse survival or stability"
+DEFAULT_RUNTIME_STABILITY_REFUSAL = (
+    "age-default runs its promoted runtime historical_train_bn_b1_v1 by default, which "
+    "computes forward age and reverse survival but not the stability field; request "
+    "runtime='safe_eval_minimal_cover_v1' (CLI --runtime safe_eval_minimal_cover_v1) for "
+    "stability"
 )
+HISTORICAL_RUNTIME_STABILITY_REFUSAL = "the historical runtime does not compute the stability field"
 
 
 def default_age_runtime(predictor: AgePredictor) -> str:
@@ -844,10 +846,14 @@ def estimate_age_movie(
     stability_requested = settings.inference.include_stability and reverse_requested
     if historical:
         _require_historical_runtime_predictor(predictor, settings)
-        if reverse_requested or settings.inference.include_stability:
+        # Reverse survival is the same forward inference on the time-reversed movie
+        # (enabled 2026-12-10; the validation of this runtime covered forward age only,
+        # which a result warning records). The stability field, a mean of the two
+        # directions, stays with the safe runtime.
+        if settings.inference.include_stability:
             if explicit:
-                raise ValueError("the historical runtime is validated for forward age only")
-            raise ValueError(DEFAULT_RUNTIME_FORWARD_ONLY_REFUSAL)
+                raise ValueError(HISTORICAL_RUNTIME_STABILITY_REFUSAL)
+            raise ValueError(DEFAULT_RUNTIME_STABILITY_REFUSAL)
     values = np.asarray(frames)
     if values.ndim != 3 or values.shape[0] != metadata.frame_count:
         raise ValueError("AGE movie shape must be [T,Y,X] and match sequence metadata")
@@ -882,6 +888,8 @@ def estimate_age_movie(
         if not promoted_runtime:
             warnings.append("historical_runtime_not_promoted")
         warnings.append("historical_runtime_batch_composition_dependent")
+        if reverse_requested:
+            warnings.append("historical_runtime_reverse_not_covered_by_validation")
     elif predictor.promoted and not promoted_runtime:
         warnings.append("safe_runtime_superseded_by_release_default")
     if metadata.registration_state != "registered":
@@ -945,6 +953,7 @@ def estimate_age_movie(
                 phase="reverse_inference",
                 array_allocator=_array_allocator,
                 allocation_prefix="reverse_work",
+                runtime=runtime,
             )
             warnings.extend(reverse_warnings)
             reverse = _reverse_field(reverse_forward, metadata)

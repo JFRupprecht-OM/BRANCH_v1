@@ -33,7 +33,7 @@ from branch.age.config import (
 from branch.age.contracts import AgeSequenceMetadata
 from branch.age.evaluation import evaluate_age_result
 from branch.age.inference import (
-    DEFAULT_RUNTIME_FORWARD_ONLY_REFUSAL,
+    DEFAULT_RUNTIME_STABILITY_REFUSAL,
     _predict_window_logits,
     default_age_runtime,
     estimate_age_movie,
@@ -249,19 +249,25 @@ class RuntimeManifestTests(unittest.TestCase):
         for warnings in (v2_default, v2_safe, v1_default, v1_historical):
             self.assertTrue(common <= warnings)
 
-    def test_reverse_or_stability_under_the_v2_default_raise_the_default_refusal(self) -> None:
+    def test_reverse_runs_and_stability_is_refused_under_the_v2_default(self) -> None:
         predictor = _predictor("v2")
         movie = np.random.RandomState(31).randint(0, 256, size=(127, 8, 8)).astype(np.uint8)
-        with self.assertRaises(ValueError) as caught:
-            estimate_age_movie(movie, predictor=predictor, metadata=_metadata(127), include_reverse=True)
-        self.assertEqual(str(caught.exception), DEFAULT_RUNTIME_FORWARD_ONLY_REFUSAL)
+        # Reverse survival runs under the promoted default since 2026-12-10, with a warning
+        # that the validation of this runtime covered forward age only.
+        for runtime in (None, HISTORICAL_RUNTIME_PROFILE):
+            reverse = estimate_age_movie(movie, predictor=predictor, metadata=_metadata(127), include_reverse=True,
+                                         runtime=runtime)
+            self.assertIsNotNone(reverse.reverse_survival)
+            self.assertIsNone(reverse.stability)
+            self.assertEqual(reverse.run_manifest["runtime_profile"], HISTORICAL_RUNTIME_PROFILE)
+            self.assertIn("historical_runtime_reverse_not_covered_by_validation", reverse.warnings)
         stability = historical_age_config().to_dict()
         stability["inference"].update({"include_reverse": True, "include_stability": True})
         with self.assertRaises(ValueError) as caught:
             estimate_age_movie(movie, predictor=predictor, metadata=_metadata(127), config=AgeConfig.from_dict(stability))
-        self.assertEqual(str(caught.exception), DEFAULT_RUNTIME_FORWARD_ONLY_REFUSAL)
-        with self.assertRaisesRegex(ValueError, "^the historical runtime is validated for forward age only$"):
-            estimate_age_movie(movie, predictor=predictor, metadata=_metadata(127), include_reverse=True,
+        self.assertEqual(str(caught.exception), DEFAULT_RUNTIME_STABILITY_REFUSAL)
+        with self.assertRaisesRegex(ValueError, "^the historical runtime does not compute the stability field$"):
+            estimate_age_movie(movie, predictor=predictor, metadata=_metadata(127), config=AgeConfig.from_dict(stability),
                                runtime=HISTORICAL_RUNTIME_PROFILE)
         result = estimate_age_movie(movie, predictor=predictor, metadata=_metadata(127), config=AgeConfig.from_dict(stability),
                                     runtime=SAFE_EVAL_RUNTIME_PROFILE)
@@ -382,10 +388,16 @@ class CommandLineRuntimeTests(unittest.TestCase):
             self.assertEqual(manifest["checkpoint"]["runtime_contract_kind"], SAFE_KIND)
             self.assertIn("safe_runtime_superseded_by_release_default", manifest["warnings"] if "warnings" in manifest else response["warnings"])
             self.assertEqual((response["runtime_profile"], response["runtime_promoted"]), (SAFE_EVAL_RUNTIME_PROFILE, False))
-            code, _, err = self._main(base + ["--reverse", "--output", str(root / "refused")])
+            code, _, err = self._main(base + ["--stability", "--output", str(root / "refused")])
             self.assertEqual(code, 2)
-            self.assertIn(DEFAULT_RUNTIME_FORWARD_ONLY_REFUSAL, err)
+            self.assertIn(DEFAULT_RUNTIME_STABILITY_REFUSAL, err)
             self.assertFalse((root / "refused").exists())
+            code, out, _ = self._main(base + ["--reverse", "--output", str(root / "reverse")])
+            self.assertEqual(code, 0)
+            manifest = json.loads((root / "reverse" / "run_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual((manifest["runtime_profile"], manifest["runtime_promoted"]), (HISTORICAL_RUNTIME_PROFILE, True))
+            self.assertEqual(manifest["reverse_survival"]["kind"], "reverse_survival")
+            self.assertIn("historical_runtime_reverse_not_covered_by_validation", json.loads(out)["warnings"])
 
 
 if __name__ == "__main__":

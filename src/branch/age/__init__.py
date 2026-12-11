@@ -13,6 +13,7 @@ __all__ = [
     "load_age_artifact",
     "predict_historical_age_scalar",
     "write_age_result",
+    "write_raw_scalar_maps",
 ]
 
 _EXPORTS = {
@@ -26,6 +27,7 @@ _EXPORTS = {
     "load_age_artifact": ("branch.age.portable", "load_age_artifact"),
     "predict_historical_age_scalar": ("branch.age.portable", "predict_historical_age_scalar"),
     "write_age_result": ("branch.age.io", "write_age_result"),
+    "write_raw_scalar_maps": ("branch.age.raw_maps", "write_raw_scalar_maps"),
 }
 
 

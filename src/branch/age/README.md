@@ -18,10 +18,11 @@ artifact under registry alias `age-default`. Since release record V2
 (2026-10-28) it runs the promoted historical runtime `historical_train_bn_b1_v1`
 by default: it reproduces the stored historical outputs of the weighted model
 at class R (age_category_mae 7.254728 against 7.254410 on the ten cohort
-movies), not bitwise, and runs forward age only. The superseded safe eval-mode,
-minimal-cover runtime `safe_eval_minimal_cover_v1` of the July record stays
-selectable explicitly to reproduce earlier outputs and for reverse survival and
-stability. The retained historical synthetic reference coverage is 31/33
+movies), not bitwise. That validation covered forward age only. Since
+2026-12-10 the runtime also computes reverse survival (`--reverse`), outside
+that validation (see Limits). The superseded safe eval-mode, minimal-cover
+runtime `safe_eval_minimal_cover_v1` of the July record stays selectable
+explicitly to reproduce earlier outputs and for stability. The retained historical synthetic reference coverage is 31/33
 cases, and the target base, newborn support, and source-independent validation
 remain unresolved.
 
@@ -57,7 +58,9 @@ python -m branch.age preflight --dataset age_training --hash-files
 python -m branch.age evaluate --dataset age_validation_real --packaged-legacy --axes TYX
 python -m branch.age infer movie.tif --checkpoint path/to/model.pth --axes TYX --allow-provisional
 python -m branch.age infer movie.tif --artifact age-default --axes TYX --device cuda --output data/outputs/age/portable-example
-python -m branch.age infer movie.tif --artifact age-default --runtime safe_eval_minimal_cover_v1 --axes TYX --reverse --output data/outputs/age/safe-runtime-example
+python -m branch.age infer movie.tif --artifact age-default --axes TYX --device cuda --reverse --output data/outputs/age/reverse-example
+python -m branch.age raw-maps movie.tif --artifact age-default --axes TYX --device cuda --output data/outputs/age/raw-maps-example
+python -m branch.age infer movie.tif --artifact age-default --runtime safe_eval_minimal_cover_v1 --axes TYX --reverse --stability --output data/outputs/age/safe-runtime-example
 python -m branch.age train --dataset age_training --allow-provisional-data --device cuda
 python -m branch.age campaign --dataset age_training --device cuda --yes-seven-hours
 ```
@@ -114,8 +117,8 @@ default runtime does not.
 (`config/model_releases/mep_20260727_age_weighted_resnet50_v1_historical_runtime_20261028.json`,
 owner decision of 2026-10-28) as the default runtime of `age-default`, with the
 same weights. The superseded safe runtime `safe_eval_minimal_cover_v1` stays
-selectable explicitly to reproduce earlier outputs and for reverse survival and
-stability; the July record V1 stays as history. AGE-RT validated this runtime on
+selectable explicitly to reproduce earlier outputs and for stability; the July
+record V1 stays as history. AGE-RT validated this runtime on
 CUDA at class R against the stored historical outputs, bitwise identical to the
 AGE-HR reconstruction.
 
@@ -161,8 +164,17 @@ records that runtime's own checkpoint labels (`selection_scope`
   of this runtime are not validated bitwise (CPU against CUDA reached 0.0929
   frames on sampled planes in AGE-RT), and the CLI and the supplementary-movie
   tool run on the CPU unless `--device cuda` is given.
-- Forward age only: with this runtime `--reverse` and `--stability` are refused
-  (select `--runtime safe_eval_minimal_cover_v1` for them); an explicit
+- Validated for forward age only. `--reverse` runs with this runtime since
+  2026-12-10: reverse survival is the same inference on the time-reversed
+  movie, flipped back. It lies outside the class R validation, and every such
+  result carries the warning
+  `historical_runtime_reverse_not_covered_by_validation`. It was checked once,
+  on CUDA, on a 300-frame movie whose forward and backward maps the
+  collaborator computed in 2025: the raw scalar of this runtime differs from
+  those maps by 0.020 frame on average in both directions (0.010 frame on the
+  skeleton pixels; largest difference on the skeleton 0.56 frame). `--stability`
+  (a mean of the two directions) is still refused with this runtime: select
+  `--runtime safe_eval_minimal_cover_v1` for it. An explicit
   `--runtime historical_train_bn_b1_v1` also refuses `--model`, `--checkpoint`
   and `--config`.
 - One loaded model must never run two inferences at once: the BatchNorm running
@@ -180,6 +192,30 @@ records that runtime's own checkpoint labels (`selection_scope`
   - tests/age/test_historical_runtime.py test 13 asserts only exit status 2 for the refused --model, --checkpoint, --reverse, --stability and --config invocations; each would also exit 2 for another reason, so the test cannot detect the loss of those refusals (independent code review, finding 1; left as a known limit by the owner on 2026-10-28).
   - torch.func.functional_call swaps every BatchNorm running_mean and running_var of the shared model to None on entry to each historical forward and restores the values it saw on exit (src/branch/age/inference.py:300-316). Two inferences on one loaded model must never overlap: if a second historical forward starts while the first is running, it saves None; when the first exits, the loaded statistics come back while the second is still running, so the second continues with running statistics and returns a wrong output with no error, and the model is left with its running statistics removed, so later safe-runtime forwards on that predictor are wrong too; a safe-runtime forward overlapping a historical one would silently use batch statistics. The napari AGE dock guards against overlapping runs (owner decision D58: Run stays disabled while a run or its inner inference thread is alive); callers outside napari that share one loaded model across threads remain unguarded, and a library-level guard would be a separate, later change (independent code review, finding 2; known limit).
   - HistoricalRuntimeConfig.normalization records legacy_data_treatment_float64, but legacy_data_treatment follows NumPy promotion, so float32 and float16 movies are normalized in float32 and float16; only uint8 movies and the float64 synthetic window were validated (finding 3; known limit).
+- Since 2026-12-10 `--reverse` is no longer among the refused invocations that
+  finding 1 lists, and test 13 no longer includes it; a separate test checks
+  that both passes of a reverse run use this runtime.
+
+## Raw scalar maps for Branch.Cut
+
+`python -m branch.age raw-maps` (Python: `write_raw_scalar_maps`) writes
+`age_64_forward.tif` and `age_64_backward.tif`, the two maps `branch.cut run`
+reads, with a manifest `raw_scalar_maps.json`. They hold the raw scalar of the
+model for every 64-frame window, in units of the window, neither clipped nor
+masked:
+
+- forward plane `i` belongs to frame `i + 63`;
+- backward plane `i` is the same 64 frames in reverse time order and belongs
+  to frame `i`. It equals the forward map of the time-reversed movie, flipped
+  back.
+
+They are not the result of `infer`. An age field is clipped at 0 and is invalid
+wherever the raw scalar is not positive, which suits display and loses the
+order of those pixels. Branch.Cut ranks pixels, and a negative raw value is its
+lowest stability, so it needs these maps. On a 300-frame movie of 1006 by 427
+pixels the two maps took about 8 minutes on one GPU; they differ from the maps
+the original scripts wrote for that movie by 0.020 frame on average, and
+Branch.Cut then makes 2341 of the same 2347 cuts.
 
 ## Public Python API
 

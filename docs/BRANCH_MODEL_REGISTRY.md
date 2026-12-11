@@ -51,6 +51,13 @@ The canonical AGE row is:
   `historical_train_bn_b1_v1` (class R against the stored historical outputs,
   not bitwise; forward age only), and the July safe stabilized runtime
   `safe_eval_minimal_cover_v1` stays selectable explicitly;
+- note of 2026-12-10 (owner decision): reverse survival (`--reverse`) and the
+  raw scalar maps (`raw-maps`) are allowed with the historical runtime. "Forward
+  age only" above states what release record V2 validated, and the record and
+  its registry entry are unchanged. Reverse results carry the warning
+  `historical_runtime_reverse_not_covered_by_validation`; one check against a
+  2025 backward map gave a mean difference of 0.020 frame, as for forward. The
+  stability field stays with the safe runtime;
 - release record:
   `model_releases/mep_20260727_age_weighted_resnet50_v1_historical_runtime_20261028.json`
   (schema `branch.age-model-promotion/v2`, authorization

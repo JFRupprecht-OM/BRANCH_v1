@@ -42,7 +42,8 @@ from .evaluation import (
     write_evaluation,
 )
 from .inference import (
-    DEFAULT_RUNTIME_FORWARD_ONLY_REFUSAL,
+    DEFAULT_RUNTIME_STABILITY_REFUSAL,
+    HISTORICAL_RUNTIME_STABILITY_REFUSAL,
     estimate_age_movie,
     estimate_memory_bytes,
     resolve_age_runtime,
@@ -114,11 +115,8 @@ def _cmd_infer(args: argparse.Namespace) -> int:
                 f"--runtime {HISTORICAL_RUNTIME_PROFILE} requires --artifact; "
                 "--model and --checkpoint are refused"
             )
-        if args.reverse or args.stability:
-            raise ValueError(
-                "the historical runtime is validated for forward age only; "
-                "--reverse and --stability are refused"
-            )
+        if args.stability:
+            raise ValueError(f"{HISTORICAL_RUNTIME_STABILITY_REFUSAL}; --stability is refused")
     input_path = _dataset_path(args.dataset, args.input, args.data_root)
     if args.artifact:
         if args.config:
@@ -138,8 +136,8 @@ def _cmd_infer(args: argparse.Namespace) -> int:
             checkpoint, device=args.device, allow_provisional=args.allow_provisional
         )
     runtime = resolve_age_runtime(predictor, args.runtime)
-    if runtime == HISTORICAL_RUNTIME_PROFILE and (args.reverse or args.stability):
-        raise ValueError(DEFAULT_RUNTIME_FORWARD_ONLY_REFUSAL)
+    if runtime == HISTORICAL_RUNTIME_PROFILE and args.stability:
+        raise ValueError(DEFAULT_RUNTIME_STABILITY_REFUSAL)
     config = _inference_config(predictor, args.config, args.reverse, args.stability)
     frames, metadata = load_tiff_sequence(
         input_path,
@@ -237,6 +235,73 @@ def _cmd_infer(args: argparse.Namespace) -> int:
         shutil.rmtree(work_root, ignore_errors=False)
     print(json.dumps(response, indent=2))
     return 0
+
+def _cmd_raw_maps(args: argparse.Namespace) -> int:
+    from .raw_maps import BACKWARD_NAME, FORWARD_NAME, MANIFEST_NAME, write_raw_scalar_maps
+
+    input_path = _dataset_path(args.dataset, args.input, args.data_root)
+    output = (
+        Path(args.output).expanduser().resolve()
+        if args.output
+        else resolve_output("age", args.dataset or input_path.stem, "raw_maps", args.output_root)
+        / _timestamp()
+    )
+    # Checked before the model and the movie are loaded: the run takes minutes.
+    names = [FORWARD_NAME, MANIFEST_NAME] + ([] if args.forward_only else [BACKWARD_NAME])
+    existing = [str(output / name) for name in names if (output / name).exists()]
+    if existing and not args.overwrite:
+        raise ValueError("Raw AGE maps exist and will not be overwritten: " + ", ".join(existing))
+    predictor = load_age_artifact(
+        args.artifact,
+        device=args.device,
+        allow_provisional=args.allow_provisional,
+        registry_path=args.registry,
+        model_root=args.model_root,
+    )
+    runtime = resolve_age_runtime(predictor, args.runtime)
+    frames, metadata = load_tiff_sequence(
+        input_path,
+        axes=args.axes,
+        axis_assertion_verified=args.axis_assertion_verified,
+        registration_state=args.registration_state,
+        sequence_id=input_path.stem,
+    )
+    last_percent = -1
+
+    def report_progress(done: int, total: int) -> None:
+        nonlocal last_percent
+        percent = int(100 * done / total)
+        if percent >= last_percent + 5 or done == total:
+            print(f"AGE raw maps: window {done}/{total} ({percent}%)", file=sys.stderr, flush=True)
+            last_percent = percent
+
+    manifest = write_raw_scalar_maps(
+        frames,
+        output,
+        predictor=predictor,
+        runtime=runtime,
+        include_backward=not args.forward_only,
+        overwrite=args.overwrite,
+        progress=report_progress,
+        source_uri=str(input_path),
+        input_sha256=metadata.input_sha256,
+    )
+    print(
+        json.dumps(
+            {
+                "output": str(output),
+                "files": sorted(manifest["outputs"]),
+                "planes": manifest["plane_count"],
+                "frame_count": manifest["frame_count"],
+                "runtime_profile": manifest["runtime_profile"],
+                "runtime_promoted": manifest["runtime_promoted"],
+                "warnings": manifest["warnings"],
+            },
+            indent=2,
+        )
+    )
+    return 0
+
 
 def _cmd_evaluate(args: argparse.Namespace) -> int:
     if args.packaged_legacy:
@@ -405,7 +470,8 @@ def build_parser() -> argparse.ArgumentParser:
             "runtime profile; default: the runtime the artifact's release record promotes "
             "(age-default: historical_train_bn_b1_v1; provisional artifacts, --model and "
             "--checkpoint: safe_eval_minimal_cover_v1); safe_eval_minimal_cover_v1 reproduces "
-            "earlier outputs and is required for --reverse and --stability"
+            "earlier outputs and is required for --stability; --reverse runs with both, and "
+            "with historical_train_bn_b1_v1 it lies outside what that runtime was validated for"
         ),
     )
     infer.add_argument("--data-root")
@@ -413,6 +479,43 @@ def build_parser() -> argparse.ArgumentParser:
     infer.add_argument("--output")
     infer.add_argument("--overwrite", action="store_true")
     infer.set_defaults(handler=_cmd_infer)
+
+    raw = subparsers.add_parser(
+        "raw-maps",
+        help="write the raw scalar maps that Branch.Cut reads",
+        description=(
+            "Writes age_64_forward.tif and age_64_backward.tif for a movie: the raw scalar of "
+            "the delivered model for every 64-frame window, forward and in reverse time order, "
+            "not clipped and not masked. Forward plane i belongs to frame i + 63; backward "
+            "plane i belongs to frame i. These are the two maps python -m branch.cut run takes."
+        ),
+    )
+    raw.add_argument("input", help="TIFF path, or a relative path when --dataset is supplied")
+    raw.add_argument("--dataset")
+    raw.add_argument(
+        "--artifact",
+        required=True,
+        help="registered AGE artifact ID or alias (canonical default: age-default)",
+    )
+    raw.add_argument("--registry", help="explicit strict model_registry.json path")
+    raw.add_argument("--model-root", help="override the content-addressed artifact cache root")
+    raw.add_argument("--axes", choices=("TYX",), help="explicit scientific-axis assertion")
+    raw.add_argument("--axis-assertion-verified", action="store_true")
+    raw.add_argument("--registration-state", choices=("registered", "unregistered", "unknown"), default="unknown")
+    raw.add_argument("--device", type=_device, default="cpu")
+    raw.add_argument("--allow-provisional", action="store_true")
+    raw.add_argument(
+        "--runtime",
+        choices=AGE_RUNTIME_PROFILES,
+        default=None,
+        help="runtime profile; default: the runtime the artifact's release record promotes",
+    )
+    raw.add_argument("--forward-only", action="store_true", help="write age_64_forward.tif only")
+    raw.add_argument("--data-root")
+    raw.add_argument("--output-root")
+    raw.add_argument("--output", help="output directory")
+    raw.add_argument("--overwrite", action="store_true")
+    raw.set_defaults(handler=_cmd_raw_maps)
 
     evaluate = subparsers.add_parser("evaluate", help="evaluate packaged predictions or an AGE result")
     evaluate.add_argument("path", nargs="?", help="explicit validation dataset root")

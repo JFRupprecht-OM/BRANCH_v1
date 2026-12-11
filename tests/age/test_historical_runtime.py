@@ -523,15 +523,14 @@ class HistoricalRuntimeUnitTests(unittest.TestCase):
         self.assertEqual(non_scalar.config.model.head_kind, "two_head")
         with self.assertRaises(ValueError):
             estimate_age_movie(frames, predictor=non_scalar, metadata=_metadata(64), runtime=HISTORICAL_RUNTIME_PROFILE)
+        # Reverse survival runs with the historical runtime since 2026-12-10 (see the
+        # reverse test below); the stability field, a mean of the two directions, does not.
         long_frames = np.zeros((127, 8, 8), dtype=np.uint8)
-        with self.assertRaisesRegex(ValueError, "forward age only"):
-            estimate_age_movie(long_frames, predictor=predictor, metadata=_metadata(127), include_reverse=True,
-                               runtime=HISTORICAL_RUNTIME_PROFILE)
         stability = historical_age_config().to_dict()
         stability["inference"].update({"include_reverse": True, "include_stability": True})
-        with self.assertRaisesRegex(ValueError, "forward age only"):
-            estimate_age_movie(long_frames, predictor=predictor, metadata=_metadata(127), config=AgeConfig.from_dict(stability),
-                               runtime=HISTORICAL_RUNTIME_PROFILE)
+        with self.assertRaisesRegex(ValueError, "does not compute the stability field"):
+            estimate_age_movie(long_frames, predictor=predictor, metadata=_metadata(127),
+                               config=AgeConfig.from_dict(stability), runtime=HISTORICAL_RUNTIME_PROFILE)
         before = _torch_flags()
         predict_historical_age_scalar(np.full((64, 8, 8), 7, dtype=np.uint8), predictor=predictor, runtime=HISTORICAL_RUNTIME_PROFILE)
         estimate_age_window(frames, predictor=predictor, metadata=_metadata(64), runtime=HISTORICAL_RUNTIME_PROFILE)
@@ -596,6 +595,57 @@ class HistoricalRuntimeUnitTests(unittest.TestCase):
         self.assertIn("historical_runtime_not_promoted", result.warnings)
         self.assertIn("historical_runtime_batch_composition_dependent", result.warnings)
         self.assertNotIn("stabilized_runtime_not_historical_reproduction", result.warnings)
+        self.assertNotIn("historical_runtime_reverse_not_covered_by_validation", result.warnings)
+        self.assertIsNone(result.reverse_survival)
+
+    def test_12b_reverse_with_the_historical_runtime(self):
+        """Reverse survival is the forward inference of the time-reversed movie, flipped back.
+
+        Both directions must run the historical runtime: a reverse pass left on the
+        safe runtime would return other values without any error.
+        """
+        # The stub returns the first channel of its input, so the fields are not empty:
+        # with the small random network every raw output is negative and every field is zero.
+        predictor = _historical_predictor(_FirstChannel())
+        frames = np.random.RandomState(16).randint(1, 256, size=(67, 20, 24)).astype(np.uint8)
+        import branch.age.inference as inference_module
+
+        calls = []
+        original = inference_module._forward_field
+
+        def recording(*args, **kwargs):
+            calls.append((kwargs.get("phase"), kwargs.get("runtime")))
+            return original(*args, **kwargs)
+
+        with patch("branch.age.inference._forward_field", side_effect=recording):
+            result = estimate_age_movie(frames, predictor=predictor, metadata=_metadata(67), include_reverse=True,
+                                        runtime=HISTORICAL_RUNTIME_PROFILE)
+        self.assertEqual(calls, [("forward_inference", HISTORICAL_RUNTIME_PROFILE),
+                                 ("reverse_inference", HISTORICAL_RUNTIME_PROFILE)])
+        forward_only = estimate_age_movie(frames, predictor=predictor, metadata=_metadata(67), runtime=HISTORICAL_RUNTIME_PROFILE)
+        on_reversed = estimate_age_movie(np.ascontiguousarray(frames[::-1]), predictor=predictor, metadata=_metadata(67),
+                                         runtime=HISTORICAL_RUNTIME_PROFILE)
+        reverse = result.reverse_survival
+        self.assertEqual(reverse.kind, "reverse_survival")
+        self.assertEqual(reverse.values.shape, (4, 20, 24))
+        self.assertEqual(reverse.source_frame_indices.tolist(), [0, 1, 2, 3])
+        self.assertGreater(float(reverse.validity_mask.mean()), 0.5)
+        self.assertGreater(len(np.unique(reverse.values)), 10)
+        self.assertTrue(np.array_equal(_uint32(reverse.values), _uint32(on_reversed.forward.values[::-1])))
+        self.assertTrue(np.array_equal(reverse.validity_mask, on_reversed.forward.validity_mask[::-1]))
+        self.assertTrue(np.array_equal(reverse.capped_mask, on_reversed.forward.capped_mask[::-1]))
+        self.assertIsNone(reverse.birth_frame_map)
+        # The forward field is the one of a forward-only run.
+        self.assertTrue(np.array_equal(_uint32(result.forward.values), _uint32(forward_only.forward.values)))
+        self.assertIsNone(result.stability)
+        self.assertEqual(result.run_manifest["runtime_profile"], HISTORICAL_RUNTIME_PROFILE)
+        self.assertIn("historical_runtime_reverse_not_covered_by_validation", result.warnings)
+        # The warning belongs to the historical runtime only. (The stub has no BatchNorm, so
+        # the two runtimes give the same values here; which runtime each pass ran is checked
+        # above, on the calls themselves.)
+        safe = estimate_age_movie(frames, predictor=predictor, metadata=_metadata(67), include_reverse=True,
+                                  runtime=SAFE_EVAL_RUNTIME_PROFILE)
+        self.assertNotIn("historical_runtime_reverse_not_covered_by_validation", safe.warnings)
 
     def test_13_command_line(self):
         infer = next(action for action in build_parser()._actions if action.dest == "command").choices["infer"]
@@ -611,8 +661,8 @@ class HistoricalRuntimeUnitTests(unittest.TestCase):
             refused = (
                 ["--model", "some-model"],
                 ["--checkpoint", str(root / "model.pth")],
-                ["--artifact", "age-default", "--reverse"],
                 ["--artifact", "age-default", "--stability"],
+                ["--artifact", "age-default", "--reverse", "--stability"],
                 ["--artifact", "age-default", "--config", str(root / "override.json")],
             )
             for extra in refused:
@@ -648,6 +698,18 @@ class HistoricalRuntimeUnitTests(unittest.TestCase):
                     self.assertEqual(manifest["historical_runtime_sha256"], HistoricalRuntimeConfig().sha256)
                     self.assertIn("runtime.memory_estimate_bytes", manifest["historical_runtime"]["safe_contract_fields_not_applied"])
                     self.assertEqual(response["runtime_profile"], HISTORICAL_RUNTIME_PROFILE)
+            # --reverse is accepted with the historical runtime and writes the reverse field.
+            stdout = io.StringIO()
+            with patch("branch.age.cli.load_age_artifact", return_value=predictor):
+                with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+                    code = main(["infer", str(movie), "--artifact", "age-default", "--axes", "TYX", "--reverse",
+                                 "--runtime", HISTORICAL_RUNTIME_PROFILE, "--output", str(root / "reverse")])
+            self.assertEqual(code, 0)
+            manifest = json.loads((root / "reverse" / "run_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["runtime_profile"], HISTORICAL_RUNTIME_PROFILE)
+            self.assertEqual(manifest["reverse_survival"]["kind"], "reverse_survival")
+            self.assertIsNone(manifest["stability"])
+            self.assertIn("historical_runtime_reverse_not_covered_by_validation", json.loads(stdout.getvalue())["warnings"])
 
     def test_14_historical_runtime_config_is_not_part_of_age_config(self):
         expected_keys = {"schema_version", "preprocessing", "model", "tiling", "inference", "training", "evaluation"}

@@ -1,4 +1,4 @@
-# BRANCH
+<h1 align="center"><img src="BRANCH_logo_081226_v23.svg" alt="BRANCH" width="600"></h1>
 
 *Branch Reconstruction, Association, Nascence, Chronology and Hierarchy — an analysis pipeline for 2D time-lapse images of branching networks*
 
@@ -265,6 +265,7 @@ python -m branch.seg --help
 python -m branch.track --help
 python -m branch.bud --help
 python -m branch.age --help
+python -m branch.cut --help
 python -m branch.models --help
 ```
 
@@ -323,6 +324,26 @@ expects semantic labels in `{0, 1, 2, 3}`; TRACK
 [`preflight`](src/branch/track/README.md#verified-quick-start) and the
 [`semantic_skeleton` input contract](src/branch/track/README.md#inputs) show
 how to connect SEG output to TRACK.
+
+CUT opens the loops of a skeleton at its least stable points. It reads a
+skeleton label stack (`1` skeleton, `2` soma) and the two raw age maps that AGE
+writes for it:
+
+```powershell
+python -m branch.age raw-maps movie.tif --artifact age-default --axes TYX `
+  --device cuda --output data/outputs/age/readme-raw-maps
+python -m branch.cut run --labels skel_stack.tif `
+  --forward data/outputs/age/readme-raw-maps/age_64_forward.tif `
+  --persistence data/outputs/age/readme-raw-maps/age_64_backward.tif `
+  --output-dir data/outputs/cut/readme-example
+```
+
+The loop-opening score on the packaged `skeleton_loop` frames needs no model:
+
+```powershell
+python -m branch.cut evaluate --dataset skeleton_loop --ground-truth mask `
+  --structure neuron_structure_age=neuron_structure_age --skeleton trees=trees
+```
 
 Use a new output directory for each run.
 
@@ -473,6 +494,7 @@ and APIs:
 - [TRACK guide](src/branch/track/README.md)
 - [BUD guide](src/branch/bud/README.md)
 - [AGE guide](src/branch/age/README.md)
+- [CUT guide](src/branch/cut/README.md)
 - [Napari operator guide](src/branch_napari/README.md)
 
 ## Maintainers
