@@ -292,20 +292,32 @@ a trained network, and BRANCH knows its four models by an alias: `seg-default`
 and `seg-soma-default` for SEG (the arbor and the soma), `bud-default` for BUD
 and `age-default` for AGE. TRACK and CUT need no model.
 
-**Step 1. Download the models.** From the [Zenodo record](#zenodo-record),
-download `zenodo_branch_models_20261029_838a9345.zip` (2.4 GB). Do not unzip
-it.
+**Step 1. Download the models.** One ZIP file of the
+[Zenodo record](#zenodo-record) holds the four models (2.4 GB). This command
+downloads it into the current folder:
+
+```powershell
+curl.exe -L --fail -o zenodo_branch_models_20261029_838a9345.zip "https://zenodo.org/records/23762033/files/zenodo_branch_models_20261029_838a9345.zip?download=1"
+```
+
+It shows its progress while it runs. `curl.exe` comes with Windows 10 and 11;
+on Linux or macOS, write `curl`. The download took three and a half minutes on
+the reference laptop's connection. If it stops before the end, type the
+command again with `-C -` after `curl.exe`: it resumes where it stopped. The
+file can also be downloaded from the page of the record, in a browser. Do not
+unzip it.
 
 **Step 2. Install them.** Give the path of the downloaded file:
 
 ```powershell
-python -m branch.models import-snapshot C:\downloads\zenodo_branch_models_20261029_838a9345.zip
+python -m branch.models import-snapshot zenodo_branch_models_20261029_838a9345.zip
 ```
 
 This checks every file of the ZIP, then installs the four models in the
 folder `data\models` of the checkout. It prints one entry per model, each
 with `"status": "installed"`; a model that is already installed is reported
-as `already_present`. It took 25 seconds on the reference laptop.
+as `already_present`. It took 25 seconds on the reference laptop. The ZIP is
+no longer needed after that: you can delete it.
 
 **Step 3. Check that it worked.**
 
@@ -336,16 +348,23 @@ Download the data ZIP of what you want to try:
 | AGE, and the napari widgets AGE and TOT | `zenodo_branch_data_age_real_20261029_92fe688f.zip` | 12.3 GB |
 
 The examples of the first are 26 short movies of 11 frames, each with its
-skeleton. The second holds ten full-length movies: AGE reads 64 frames at a time, so 11
-frames are too few for it. CUT has no packaged example: it needs the skeleton
-and the movie of one full-length recording.
+skeleton. The second holds ten full-length movies: AGE reads 64 frames at a
+time, so 11 frames are too few for it. CUT has no packaged example: it needs
+the skeleton and the movie of one full-length recording.
 
-**Step 1. Check the download.** A large download occasionally arrives
+**Step 1. Download the ZIP.** The command is that of the models, with the name
+of the file in its two places. For the first ZIP:
+
+```powershell
+curl.exe -L --fail -o zenodo_branch_data_bud_20261029_5c422c3a.zip "https://zenodo.org/records/23762033/files/zenodo_branch_data_bud_20261029_5c422c3a.zip?download=1"
+```
+
+**Step 2. Check the download.** A large download occasionally arrives
 incomplete. Run this command in PowerShell, with the path of your downloaded
 file:
 
 ```powershell
-Get-FileHash C:\downloads\zenodo_branch_data_bud_20261029_5c422c3a.zip -Algorithm MD5
+Get-FileHash zenodo_branch_data_bud_20261029_5c422c3a.zip -Algorithm MD5
 ```
 
 Compare the code it prints with the one shown next to the file name on the
@@ -353,13 +372,13 @@ Zenodo record page, after `md5:`. If the two are the same (upper or lower case
 does not matter), the download is complete; if they differ, download the file
 again. The models ZIP needs no such check: `import-snapshot` checks it.
 
-**Step 2. Unzip it, and move its data into the checkout.** The ZIP unpacks to
+**Step 3. Unzip it, and move its data into the checkout.** The ZIP unpacks to
 one folder, `zenodo_branch_data_bud_20261029`, which holds a folder `data`.
 Move the content of that `data` folder into `BRANCH\BRANCH_v1\data`, where
 BRANCH looks for its example movies. The `data` folders of several ZIPs merge
 there.
 
-**Step 3. Check that it worked.**
+**Step 4. Check that it worked.**
 
 ```powershell
 Test-Path "data\transfer_13144390_files_f3836b6e\new_branches_v2_validation\new_branches_v2\MAX_24-03-02--ppkIII_ddaC_e3_A4_1min_10h_t1_158\movie.tif"
@@ -593,11 +612,9 @@ where it can be extended. Step 7 of [Install](#install) registers the kernel.
 
 The four models, the retraining data, the TRACK and CUT benchmarks, the real
 AGE validation set and the supplementary movies are archived in one Zenodo
-record,
-DOI [10.5281/zenodo.23762033](https://doi.org/10.5281/zenodo.23762033),
+record, DOI [10.5281/zenodo.23762033](https://doi.org/10.5281/zenodo.23762033),
 licensed CC BY-NC 4.0 (the u-track code inside the TRACK bundle keeps its GPL
-v3 licence). The record is in preparation; the DOI resolves once it is
-published.
+v3 licence).
 
 The record holds nine ZIP files, about 49 GB in all. To run BRANCH you need
 one of them, the models (2.4 GB:
