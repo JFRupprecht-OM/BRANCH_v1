@@ -607,21 +607,7 @@ where it can be extended. Step 7 of [Install](#install) registers the kernel.
 
 The four models, the retraining data, the TRACK and CUT benchmarks, the real
 AGE validation set and the supplementary movies are archived in one Zenodo
-record, DOI [10.5281/zenodo.23762033](https://doi.org/10.5281/zenodo.23762033),
-licensed CC BY-NC 4.0 (the u-track code inside the TRACK bundle keeps its GPL
-v3 licence).
-
-The record holds nine ZIP files, about 49 GB in all. To run BRANCH you need
-one of them, the models (2.4 GB:
-[Get the pretrained models](#get-the-pretrained-models)); the examples of this
-page need one or two more (0.9 GB and 12.3 GB:
-[Get an example movie](#get-an-example-movie)). The others hold the data the
-networks were trained on, the TRACK and CUT benchmarks and the supplementary
-movies.
-
-Every ZIP unpacks to one top-level folder with `README.md`, `LICENSE` and a
-`SHA256SUMS.txt` that lists every other file. Each ZIP's `README.md` says what
-it contains, how to verify it and what it can retrain.
+record, DOI [10.5281/zenodo.23762033](https://doi.org/10.5281/zenodo.23762033).
 
 ## Repository map
 
