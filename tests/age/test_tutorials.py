@@ -16,8 +16,8 @@ NOTEBOOKS = {
 ALLOWED_TAGS = {
     "display-only",
     "lightweight",
-    "requires-age-checkpoint",
     "requires-local-data",
+    "requires-promoted-model",
     "writes-tutorial-output",
 }
 

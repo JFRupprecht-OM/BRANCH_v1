@@ -7,8 +7,10 @@
 Read the local notebooks in this order:
 
 1. `notebooks/01_bud_minimal_workflows.ipynb` — environment checks, one real
-   temporal pair, checkpoint-gated inference, the packaged historical fallback,
-   actual evaluation metrics, and an isolated one-epoch training smoke test.
+   temporal pair, inference with the promoted model `bud-default` beside the
+   packaged 2025 probabilities of the same pair, actual evaluation metrics with
+   both historical counts asserted, and an isolated one-epoch training smoke
+   test.
 2. `notebooks/02_bud_code_architecture.ipynb` — the implemented contracts,
    modules, tensors, model, losses, post-processing, metrics, training,
    checkpoints, inference, and safe extension boundaries.
@@ -31,11 +33,12 @@ resolve inside `envs\branch`, not Anaconda base. BUD and SEG tutorials both use
 
 The notebooks derive the repository root from `branch.shared.paths` and do not
 require Jupyter to start in a particular directory. Full execution needs the
-cataloged local Bud datasets. A compatible `branch.bud.checkpoint/v1`
-checkpoint is optional: when it is absent, checkpoint cells report the blocker
-and the notebooks use the packaged supplied probabilities only for an explicit
-historical demonstration. Tutorial writes are isolated beneath
-`data/outputs/bud/tutorials/`.
+cataloged local Bud datasets. Notebook 1 runs the promoted model `bud-default`
+from the local model cache; when it is not installed, the notebook reports the
+blocker and uses the packaged supplied probabilities alone, as an explicit
+historical fallback. Notebook 2 loads no model. A `branch.bud.checkpoint/v1`
+checkpoint of your own is optional and none is distributed. Tutorial writes
+are isolated beneath `data/outputs/bud/tutorials/`.
 
 ## Input and temporal alignment
 

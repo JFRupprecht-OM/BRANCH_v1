@@ -16,8 +16,8 @@ NOTEBOOK_PATHS = {
 ALLOWED_TAGS = {
     "display-only",
     "lightweight",
-    "requires-candidate-checkpoint",
     "requires-local-data",
+    "requires-promoted-model",
     "writes-tutorial-output",
 }
 

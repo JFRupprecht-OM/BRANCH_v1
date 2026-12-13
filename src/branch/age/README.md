@@ -267,11 +267,16 @@ conda activate branch
 python -m ipykernel install --user --name branch --display-name "Python 3 (BRANCH)"
 ```
 
-- `notebooks/01_age_minimal_workflows.ipynb` covers safe preflight, strict
-  checkpoint loading, full-movie inference, packaged prediction evaluation,
-  baselines, and display-only training commands.
+- `notebooks/01_age_minimal_workflows.ipynb` covers safe preflight, loading the
+  promoted model `age-default`, inference on a 73-frame excerpt of a packaged
+  movie with its age map and its score against the sparse labels, packaged
+  prediction evaluation, a propagation baseline, and display-only training
+  commands. Its age map is drawn on a membrane mask obtained from the SEG
+  command line with `seg-default`; without that model the masked panel is
+  left out.
 - `notebooks/02_age_code_architecture.ipynb` maps contracts, data adapters,
-  models, training, inference, evaluation, and extension boundaries.
+  models, the two runtimes of `age-default`, training, inference, the raw maps
+  for Branch.Cut, evaluation, and extension boundaries.
 ## Validation
 
 ```powershell

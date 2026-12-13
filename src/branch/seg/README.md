@@ -105,8 +105,10 @@ Two notebooks stored without cell outputs exercise the production package
 rather than a tutorial-only segmentation implementation:
 
 1. [Minimal working workflows](../../../notebooks/01_segmentation_minimal_workflows.ipynb)
-   is the beginner path for sample inspection, candidate-checkpoint inference,
-   supplied-prediction evaluation, isolated smoke training, and exact resume.
+   is the beginner path for sample inspection, inference with the promoted
+   model `seg-default`, topology evaluation of that result, supplied-prediction
+   evaluation with the packaged counts asserted, isolated smoke training, and
+   exact resume.
 2. [Code architecture and safe extension](../../../notebooks/02_segmentation_code_architecture.ipynb)
    explains module ownership, tensor contracts, checkpoints, metrics, and safe
    extension points.
@@ -129,10 +131,11 @@ the repository root from `branch.shared.paths.repository_root`, and Notebook 1
 runs repository-relative CLI subprocesses with that derived root as their
 working directory. Both notebooks expect the ignored `membrane_training` and
 `skeleton_loop` catalog datasets for their real-data cells. The minimal
-workflow additionally expects the retained 1.77 GB candidate checkpoint and
-writes only beneath `data/outputs/seg/tutorials/`. The candidate is not a
-promoted production model. Cells tagged
-`requires-local-data`, `requires-candidate-checkpoint`,
+workflow additionally expects the promoted model `seg-default` in the local
+model cache and writes only beneath `data/outputs/seg/tutorials/`. It does not
+use the July 2026 retraining candidate, which failed the topology gate and was
+not promoted. Cells tagged
+`requires-local-data`, `requires-promoted-model`,
 `writes-tutorial-output`, and `display-only` make those boundaries explicit.
 The figure cells also fail actionably when a selected image is flat, a target
 has no foreground, an inference panel contains non-finite values, or a binary

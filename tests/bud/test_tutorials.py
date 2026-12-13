@@ -19,6 +19,7 @@ ALLOWED_TAGS = {
     "requires-bud-checkpoint",
     "requires-legacy-validation",
     "requires-local-data",
+    "requires-promoted-model",
     "writes-tutorial-output",
 }
 
@@ -231,9 +232,11 @@ class BudTutorialStructureTests(unittest.TestCase):
                 "TP event",
                 "FP event",
                 "FN event",
-                "pixel TN",
             ):
                 self.assertIn(required, text)
+            # The matching figures draw event extents only. A legend entry for a
+            # pixel-level true-negative class described nothing that was drawn.
+            self.assertNotIn("pixel TN", text)
 
     def test_architecture_notebook_retains_implemented_symbols(self) -> None:
         text = "\n".join(
