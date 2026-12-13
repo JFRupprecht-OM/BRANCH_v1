@@ -60,7 +60,7 @@ class BudTutorialStructureTests(unittest.TestCase):
                 "## 0. Resource preview",
                 "## 1. Environment and output safety",
                 "## 3. Inspect one real consecutive pair and its annotation",
-                "## 4. Load an existing Bud checkpoint",
+                "## 4. Load the promoted Bud model",
                 "## 5. Produce one real prediction",
                 "## 7. Evaluate with the repository metrics",
                 "## 8. One-epoch real-data training smoke test",

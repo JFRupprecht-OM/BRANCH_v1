@@ -62,7 +62,7 @@ class AgeTutorialTests(unittest.TestCase):
         for heading in (
             "# AGE: minimal working workflows",
             "## 2. Preflight the current artificial AGE pairs",
-            "## 4. Full-movie inference and atomic output",
+            "## 4. Movie inference on an excerpt, and atomic output",
             "## 5. Checkpoint-free packaged prediction evaluation",
             "## 7. Provisional training and seven-hour campaign commands (display only)",
         ):
