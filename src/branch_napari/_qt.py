@@ -73,6 +73,17 @@ def wrapped_label(text: str = "") -> QLabel:
     return _wrap(QLabel(text))
 
 
+def model_line_label(text: str = "") -> QLabel:
+    """The dock's **Model** line: a wrapped label whose links open in the browser.
+
+    When a model is missing, the line links to the models ZIP of the Zenodo
+    record; the link opens with the system browser.
+    """
+    label = wrapped_label(text)
+    label.setOpenExternalLinks(True)
+    return label
+
+
 def note_label(text: str = "") -> QLabel:
     """A muted, word-wrapped note: what was loaded, or a profile that is fixed.
 

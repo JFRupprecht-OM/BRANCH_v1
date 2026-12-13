@@ -161,10 +161,16 @@ conversion-validated registry row and the exact cached artifact. `inspect`
 validates the bounded header and embedded manifest without materializing
 tensors; `verify` also safely decodes all tensors.
 
-The fetch command is stable and is the command shown by the Napari widget when
-the cache is missing. At present it intentionally fails before network access
-with an owner-blocked publication message because the row has no approved URL.
-Do not replace this with a fabricated URL or silent download.
+The fetch command is stable and the release records cite it. At present it
+intentionally fails before network access with an owner-blocked publication
+message because the row has no approved URL; that message names the
+`import-snapshot` route below, and so does the message of a missing cache entry,
+which no longer names `fetch`. Since the
+Zenodo record was published, the Napari widgets no longer show
+the fetch command for a missing model: they show the download address of the
+models ZIP and the `import-snapshot` command (`MODEL_INSTALL_INSTRUCTION` in
+`src/branch_napari/_worker.py`). Do not replace this with a fabricated URL or
+silent download.
 
 ### Installing from a Zenodo model snapshot
 

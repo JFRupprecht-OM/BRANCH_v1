@@ -234,9 +234,10 @@ python -m branch.models verify seg-default
 python -m branch.models inspect seg-default
 ```
 
-When a model is missing, SEG, BUD, AGE, and the Napari widgets name the
-`python -m branch.models fetch ...` command; run `import-snapshot` in its
-place, since the registry carries no download URL. Every model is verified
+When a model is missing, SEG, BUD, AGE and the Napari widgets say how to
+install it: download the models ZIP of the Zenodo record and run
+`import-snapshot`. The command `python -m branch.models fetch` stops before
+any download, since the registry carries no download URL. Every model is verified
 against the registry's hashes before use. Loading a legacy `.pth` checkpoint
 executes pickled code, so load only checkpoints from a trusted source.
 

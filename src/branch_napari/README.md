@@ -67,20 +67,22 @@ SEG always selects canonical membrane alias `seg-default` and canonical 2025
 soma alias `seg-soma-default`, both version 1.0.0. They load automatically only
 when both exact artifacts are present in the verified local cache; the widget
 never downloads during startup and never falls back to a legacy checkpoint. If
-either cache entry is missing or corrupt, the widget displays both exact
-commands:
+either cache entry is missing or corrupt, the widget names the missing aliases
+and how to install them: the four models come as one ZIP of the Zenodo record
+(DOI 10.5281/zenodo.23762033), downloaded and installed with two commands, the
+same as in the project README:
 
 ```powershell
-python -m branch.models fetch mep_20260727_seg_skeleton_resnet50_v1
-python -m branch.models fetch mep_20260727_seg_soma_2025_resnet50_v1
+curl.exe -L --fail -o zenodo_branch_models_20261029_838a9345.zip "https://zenodo.org/records/23762033/files/zenodo_branch_models_20261029_838a9345.zip?download=1"
+python -m branch.models import-snapshot zenodo_branch_models_20261029_838a9345.zip
 ```
 
-That command is the stable distribution interface, but remote publication is
-currently owner-blocked: the registry intentionally has no URL because no HTTPS
-endpoint, credential policy, or upload authorization is approved. With private
-access to the exact artifacts, place them at the content-addressed paths
-documented in `docs/BRANCH_MODEL_REGISTRY.md` and verify `seg-default` and
-`seg-soma-default` separately.
+The **Model** line links to the ZIP and shows the second command; the error
+panel shows both, one per line, to copy. Every dock shows this one route
+(`MODEL_INSTALL_INSTRUCTION` in `_worker.py`) for any missing canonical model.
+The `python -m branch.models fetch <artifact id>` commands that the release
+records cite are no longer shown: the registry intentionally has no URL, so
+`fetch` stops before any download and names `import-snapshot` itself.
 
 BUD selects canonical alias `bud-default`, verifies the content-addressed
 safetensors artifact and release-record hashes, then strict-loads the fixed
@@ -88,25 +90,16 @@ historical architecture in eval mode. It uses the promoted 256/128/5 stitching
 profile and event threshold 0.5 with `min_area_px` 12. Napari prominently shows
 that the functional gate failed, that the owner accepted the near-equal
 aggregate F1 as an exception, and that event identities changed. If the cache
-entry is absent, the widget displays:
-
-```powershell
-python -m branch.models fetch mep_20260727_bud_historical_resnet50_v1
-```
+entry is absent, the widget names `bud-default` and the install route above.
 
 Startup never downloads or falls back automatically to a pickle checkpoint.
 
 AGE selects canonical alias `age-default`. It loads automatically only when the
 exact artifact is present in the verified local cache, never downloads at
 startup, and never falls back automatically to a `.pth` checkpoint. If absent
-or corrupt, the widget displays:
+or corrupt, the widget names `age-default` and the install route above.
 
-```powershell
-python -m branch.models fetch mep_20260727_age_weighted_resnet50_v1
-```
-
-The registry URL is null, so remote fetching remains owner-blocked until an
-approved endpoint, credential policy, and upload authorization exist. A trusted
+A trusted
 legacy AGE checkpoint may still be selected manually with explicit provisional
 consent. Since release record V2 (2026-10-28) the canonical artifact runs its
 promoted historical runtime `historical_train_bn_b1_v1`: it reproduces the
@@ -203,10 +196,10 @@ ten and starts on the CIV06 acquisition. One `list_plugin_clips` builds the
 three single-module lists; TOT reuses AGE's.
 
 The model is not a step. The canonical artifact loads itself from the verified
-cache and the **Model** line names it (or the exact fetch command when it is
-missing; that command stops with a message naming the real route, the Zenodo
-snapshot installed with `python -m branch.models import-snapshot`, see the
-project README). Everything about choosing or inspecting a model lives under
+cache and the **Model** line names it (or, when it is missing, links to the
+models ZIP of the Zenodo record and shows the `import-snapshot` command that
+installs it; see [Startup defaults](#startup-defaults)). Everything about
+choosing or inspecting a model lives under
 **Advanced configuration**: SEG's one **Retry canonical models** action (it has
 no alternative model); BUD's and AGE's **Choose alternative … model…** picker
 with a **Use default model** button beside it, which reloads the canonical
@@ -424,7 +417,7 @@ The numeric layer `<movie> — AGE age map` (viridis, 0–63) and the labels lay
 `seg-default` pass per AGE plane after AGE inference, and Run stays disabled
 until it ends; Cancel during it discards the whole run. If `seg-default` is
 missing from the cache or the mask step fails, the AGE result is kept and saved
-as before, the error panel names the cause and the fetch command, no picture is
+as before, the error panel names the cause and the install route, no picture is
 shown and the numeric layer is added hidden.
 
 **Age is in frames, zero-based, and 0 is ambiguous.** The age map holds
@@ -630,7 +623,8 @@ all of them. Every stage runs through the same worker generator as its own dock,
 on the same frames, with the canonical models only: SEG at the release-record
 threshold 0.3, BUD with its release configuration, AGE on its promoted runtime
 (`historical_train_bn_b1_v1`, forward age only). A missing model blocks only the
-stages that need it, and the **Model** line names its fetch command.
+stages that need it, and the **Model** line names the missing models and the
+install route.
 
 **Frames.** The default interval is **`0-96`** (97 frames: enough for AGE's
 64-frame window, which yields 34 age planes), capped to the movie; **Entire

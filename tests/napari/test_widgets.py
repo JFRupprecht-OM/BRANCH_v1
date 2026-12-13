@@ -931,29 +931,50 @@ class WidgetDefaultTests(unittest.TestCase):
         self.assertTrue(bud._postprocessing.isHidden())
         self.assertTrue(bud._training_relation.isHidden())
 
-    def test_missing_canonical_seg_model_shows_the_exact_fetch_command(self) -> None:
-        from branch_napari._worker import SEG_FETCH_COMMAND, SEG_SOMA_FETCH_COMMAND
+    def test_missing_canonical_seg_model_names_the_zenodo_snapshot_route(self) -> None:
+        from branch_napari._worker import (
+            MODEL_DOWNLOAD_COMMAND, MODEL_INSTALL_COMMAND, MODEL_SNAPSHOT_URL,
+        )
 
         widget = self._seg()
         widget._on_checkpoint_load_error(
             RuntimeError("verified cache entry is absent"),
             widget._checkpoint_load_id,
         )
-        self.assertIn(SEG_FETCH_COMMAND, widget._checkpoint_label.text())
-        self.assertIn(SEG_FETCH_COMMAND, widget._errors._text.toPlainText())
-        self.assertIn(SEG_SOMA_FETCH_COMMAND, widget._checkpoint_label.text())
-        self.assertIn(SEG_SOMA_FETCH_COMMAND, widget._errors._text.toPlainText())
+        line = widget._checkpoint_label.text()
+        panel = widget._errors._text.toPlainText()
+        for alias in ("seg-default", "seg-soma-default"):
+            self.assertIn(alias, line)
+        self.assertIn(MODEL_INSTALL_COMMAND, line)
+        self.assertIn(MODEL_SNAPSHOT_URL, line)
+        self.assertTrue(widget._checkpoint_label.openExternalLinks())
+        self.assertIn(MODEL_DOWNLOAD_COMMAND, panel)
+        self.assertIn(MODEL_INSTALL_COMMAND, panel)
+        self.assertNotIn("branch.models fetch", line + panel)
+        # The gate names the same route, never the fetch command.
+        widget._predictor = None
+        widget._refresh_gate()
+        self.assertNotIn("branch.models fetch", widget._controls._blocked_reason)
 
-    def test_missing_canonical_bud_model_shows_the_exact_fetch_command(self) -> None:
-        from branch_napari._worker import BUD_FETCH_COMMAND
+    def test_missing_canonical_bud_model_names_the_zenodo_snapshot_route(self) -> None:
+        from branch_napari._worker import (
+            MODEL_DOWNLOAD_COMMAND, MODEL_INSTALL_COMMAND, MODEL_SNAPSHOT_URL,
+        )
 
         widget = self._bud()
         widget._on_artifact_load_error(
             RuntimeError("verified cache entry is absent"),
             widget._checkpoint_load_id,
         )
-        self.assertIn(BUD_FETCH_COMMAND, widget._checkpoint_label.text())
-        self.assertIn(BUD_FETCH_COMMAND, widget._errors._text.toPlainText())
+        line = widget._checkpoint_label.text()
+        panel = widget._errors._text.toPlainText()
+        self.assertIn("bud-default", line)
+        self.assertIn(MODEL_INSTALL_COMMAND, line)
+        self.assertIn(MODEL_SNAPSHOT_URL, line)
+        self.assertTrue(widget._checkpoint_label.openExternalLinks())
+        self.assertIn(MODEL_DOWNLOAD_COMMAND, panel)
+        self.assertIn(MODEL_INSTALL_COMMAND, panel)
+        self.assertNotIn("branch.models fetch", line + panel)
 
     def test_selecting_a_new_stack_resets_the_range_to_this_movie(self) -> None:
         import tifffile

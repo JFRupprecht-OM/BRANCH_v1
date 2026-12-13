@@ -282,7 +282,11 @@ class AgeWidgetTests(unittest.TestCase):
     def test_a_missing_checkpoint_blocks_the_run(self) -> None:
         widget = self._loaded()
         widget._refresh_gate()
-        self.assertIn("python -m branch.models fetch", widget._controls._blocked_reason)
+        from branch_napari._worker import MODEL_INSTALL_COMMAND, MODEL_SNAPSHOT_URL
+
+        self.assertIn(MODEL_INSTALL_COMMAND, widget._controls._blocked_reason)
+        self.assertIn(MODEL_SNAPSHOT_URL, widget._controls._blocked_reason)
+        self.assertNotIn("branch.models fetch", widget._controls._blocked_reason)
         self.assertIn("trusted provisional checkpoint", widget._controls._blocked_reason)
 
     def test_user_selected_named_channels_display_soma_but_infer_from_membrane(self) -> None:
@@ -452,15 +456,19 @@ class AgeWidgetTests(unittest.TestCase):
         self.assertNotIn("allow_provisional", captured)
         dialog.assert_not_called()
 
-    def test_missing_canonical_model_shows_the_exact_fetch_command(self) -> None:
+    def test_missing_canonical_model_names_the_zenodo_snapshot_route(self) -> None:
+        from branch_napari._worker import MODEL_INSTALL_COMMAND, MODEL_SNAPSHOT_URL
+
         widget = self._age()
         widget._checkpoint_load_id = 4
         widget._on_artifact_load_error(RuntimeError("not cached"), 4)
         text = widget._checkpoint_label.text()
-        self.assertIn(
-            "python -m branch.models fetch mep_20260727_age_weighted_resnet50_v1",
-            text,
-        )
+        self.assertIn("age-default", text)
+        self.assertIn(MODEL_INSTALL_COMMAND, text)
+        self.assertIn(MODEL_SNAPSHOT_URL, text)
+        self.assertTrue(widget._checkpoint_label.openExternalLinks())
+        self.assertIn(MODEL_INSTALL_COMMAND, widget._controls._status.text())
+        self.assertNotIn("branch.models fetch", text + widget._controls._status.text())
         self.assertIsNone(widget._predictor)
 
     def test_loaded_canonical_model_shows_qualified_promotion_without_campaign_lookup(self) -> None:

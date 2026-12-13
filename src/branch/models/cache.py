@@ -69,8 +69,10 @@ def resolve_cached_artifact(
     path = cached_artifact_path(entry, root)
     if not path.is_file():
         raise RegistryError(
-            f"Artifact {entry.artifact_id!r} is not cached at {path}; run "
-            f"`python -m branch.models fetch {entry.artifact_id}` explicitly"
+            f"Artifact {entry.artifact_id!r} is not cached at {path}; download the models "
+            "ZIP of the Zenodo record (https://doi.org/10.5281/zenodo.23762033) and install "
+            "it with `python -m branch.models import-snapshot "
+            "<zenodo_branch_models_<date>_<sha8>.zip>`"
         )
     verified = inspect_artifact(
         path,

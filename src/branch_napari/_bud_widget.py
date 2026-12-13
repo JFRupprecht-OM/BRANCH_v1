@@ -51,7 +51,9 @@ from ._examples import (
 from ._movie import add_movie_channel_layers, load_movie_channels
 from ._worker import (
     BUD_DEFAULT_ALIAS,
-    BUD_FETCH_COMMAND,
+    MODEL_INSTALL_INSTRUCTION,
+    MODEL_INSTALL_INSTRUCTION_HTML,
+    MODEL_INSTALL_STEPS,
     BudCheckpointLoad,
     BudRunResult,
     CancellationToken,
@@ -167,7 +169,7 @@ class BudInferenceWidget(_qt.QWidget):
         # cache; choosing another, the provenance rows and the relation to the
         # training data live under Advanced configuration, and the alert below
         # the line appears only when that relation warns.
-        self._checkpoint_label = _qt.wrapped_label(
+        self._checkpoint_label = _qt.model_line_label(
             f"<b>Model:</b> canonical BUD model {BUD_DEFAULT_ALIAS}, loaded automatically "
             "from the verified cache."
         )
@@ -752,15 +754,12 @@ class BudInferenceWidget(_qt.QWidget):
         self._on_checkpoint_load_error(exc, load_id)
         if load_id != self._checkpoint_load_id:
             return
-        message = (
-            f"Canonical BUD artifact is unavailable. Run: {BUD_FETCH_COMMAND}"
-        )
         self._checkpoint_label.setText(
-            f"<b>Model unavailable:</b> the canonical BUD artifact is missing. Run "
-            f"<code>{BUD_FETCH_COMMAND}</code>, then use the default model under Advanced "
+            f"<b>Model unavailable:</b> {BUD_DEFAULT_ALIAS} is not installed. To install it, "
+            f"{MODEL_INSTALL_INSTRUCTION_HTML}, then use the default model under Advanced "
             "configuration."
         )
-        self._errors.show_message(f"{exc}\n\n{message}")
+        self._errors.show_message(f"{exc}\n\n{MODEL_INSTALL_STEPS}")
 
     def _on_checkpoint_load_error(self, exc: BaseException, load_id: int) -> None:
         if load_id != self._checkpoint_load_id:
@@ -811,7 +810,11 @@ class BudInferenceWidget(_qt.QWidget):
             elif self._checkpoint_worker is not None:
                 reason = "Loading the BUD checkpoint in the background..."
             elif self._predictor is None:
-                reason = "Select a branch.bud.checkpoint/v1 checkpoint."
+                reason = (
+                    f"Canonical BUD model {BUD_DEFAULT_ALIAS} is not installed; "
+                    f"{MODEL_INSTALL_INSTRUCTION}, or choose a trusted "
+                    "branch.bud.checkpoint/v1 checkpoint."
+                )
             elif self._threshold.value() <= 0.0:
                 reason = "Set a probability threshold above zero."
             elif self._memory is not None and self._memory.verdict is MemoryVerdict.REFUSE:

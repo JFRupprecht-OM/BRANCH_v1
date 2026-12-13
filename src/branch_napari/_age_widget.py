@@ -81,8 +81,10 @@ from ._examples import (
 from ._movie import add_movie_channel_layers, load_movie_channels
 from ._worker import (
     AGE_DEFAULT_ALIAS,
-    AGE_FETCH_COMMAND,
-    SEG_FETCH_COMMAND,
+    MODEL_INSTALL_INSTRUCTION,
+    MODEL_INSTALL_INSTRUCTION_HTML,
+    MODEL_INSTALL_STEPS,
+    SEG_DEFAULT_ALIAS,
     AgeCheckpointLoad,
     AgeRunResult,
     CancellationToken,
@@ -223,7 +225,7 @@ class AgeInferenceWidget(_qt.QWidget):
         # only when that relation warns. AGE shows no provenance rows and no
         # warning pointer (owner request, 2026-10-30); the checkpoint's fields
         # stay in the load payload.
-        self._checkpoint_label = _qt.wrapped_label(
+        self._checkpoint_label = _qt.model_line_label(
             f"<b>Model:</b> canonical AGE model {AGE_DEFAULT_ALIAS}, loaded automatically "
             "from the verified cache."
         )
@@ -781,7 +783,9 @@ class AgeInferenceWidget(_qt.QWidget):
         self._checkpoint_label.setText(
             f"<b>Model:</b> loading verified cache alias {AGE_DEFAULT_ALIAS}..."
         )
-        self._checkpoint_label.setToolTip(AGE_FETCH_COMMAND)
+        self._checkpoint_label.setToolTip(
+            f"To install a missing model, {MODEL_INSTALL_INSTRUCTION}."
+        )
         worker = as_thread_worker(load_age_artifact_for_plugin)(
             artifact=AGE_DEFAULT_ALIAS,
             device=self._device.currentText(),
@@ -973,13 +977,15 @@ class AgeInferenceWidget(_qt.QWidget):
         if load_id != self._checkpoint_load_id:
             return
         self._checkpoint_label.setText(
-            f"<b>Model unavailable:</b> the canonical AGE model is missing. Run "
-            f"<code>{AGE_FETCH_COMMAND}</code> after an approved registry URL is configured, or "
-            "place the verified artifact in the content-addressed cache, then use the default "
-            "model under Advanced configuration."
+            f"<b>Model unavailable:</b> {AGE_DEFAULT_ALIAS} is not installed. To install it, "
+            f"{MODEL_INSTALL_INSTRUCTION_HTML}, then use the default model under Advanced "
+            "configuration."
         )
-        self._checkpoint_label.setToolTip(AGE_FETCH_COMMAND)
-        self._controls.set_status(f"AGE model unavailable. Required command: {AGE_FETCH_COMMAND}")
+        self._checkpoint_label.setToolTip(MODEL_INSTALL_INSTRUCTION)
+        self._errors.show_message(f"{exc}\n\n{MODEL_INSTALL_STEPS}")
+        self._controls.set_status(
+            f"AGE model unavailable. To install it, {MODEL_INSTALL_INSTRUCTION}."
+        )
 
     def _on_checkpoint_load_finished(
         self,
@@ -1024,8 +1030,9 @@ class AgeInferenceWidget(_qt.QWidget):
                 reason = "Loading the AGE checkpoint in the background..."
             elif self._predictor is None:
                 reason = (
-                    f"Canonical AGE model unavailable; {AGE_FETCH_COMMAND}, or choose a trusted "
-                    "provisional checkpoint explicitly."
+                    f"Canonical AGE model {AGE_DEFAULT_ALIAS} is not installed; "
+                    f"{MODEL_INSTALL_INSTRUCTION}, or choose a trusted provisional checkpoint "
+                    "explicitly."
                 )
             elif self._overlap.value() >= self._tile_size.value():
                 reason = "Tile overlap must be smaller than the tile size."
@@ -1220,7 +1227,7 @@ class AgeInferenceWidget(_qt.QWidget):
             # Owner's answer OQ3 (a): the AGE result is kept and saved as before.
             self._errors.show_message(
                 f"Membrane mask unavailable: {payload.display_error}. The AGE result is kept. "
-                + SEG_FETCH_COMMAND
+                f"If {SEG_DEFAULT_ALIAS} is not installed, {MODEL_INSTALL_INSTRUCTION}."
             )
         # The summary and the save line are the dock's last two lines, as in TOT.
         _qt.set_line(self._summary, self._result_summary(payload.result, payload.display))
@@ -1578,7 +1585,7 @@ class AgeInferenceWidget(_qt.QWidget):
             self._errors.show_message(
                 "Export refused: the membrane mask is unavailable for this result "
                 f"({self._display_error or 'not computed'}), so there is no AGE on membrane picture. "
-                + SEG_FETCH_COMMAND
+                f"If {SEG_DEFAULT_ALIAS} is not installed, {MODEL_INSTALL_INSTRUCTION}."
             )
             return
         index = 0

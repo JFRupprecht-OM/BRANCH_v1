@@ -83,6 +83,54 @@ def _drain(generator):
             return stop.value, records
 
 
+class ModelInstallRouteTests(unittest.TestCase):
+    """A missing model is installed from the models ZIP of the Zenodo record.
+
+    The docks print this route; it must name the published file exactly, on
+    HTTPS at zenodo.org, the same file the install command reads, and the same
+    file the Zenodo handoff and the README cite.
+    """
+
+    def test_the_route_names_one_published_zip_on_zenodo(self) -> None:
+        from urllib.parse import urlsplit
+
+        from branch_napari import _worker as worker
+
+        name = worker.MODEL_SNAPSHOT_FILENAME
+        self.assertRegex(name, r"^zenodo_branch_models_\d{8}_[0-9a-f]{8}\.zip$")
+        url = urlsplit(worker.MODEL_SNAPSHOT_URL)
+        self.assertEqual(url.scheme, "https")
+        self.assertEqual(url.hostname, "zenodo.org")
+        self.assertEqual(url.path, f"/records/23762033/files/{name}")
+        self.assertEqual(url.query, "download=1")
+        self.assertEqual(worker.MODEL_INSTALL_COMMAND,
+                         f"python -m branch.models import-snapshot {name}")
+        self.assertIn(f"-o {name} ", worker.MODEL_DOWNLOAD_COMMAND)
+        self.assertIn(f'"{worker.MODEL_SNAPSHOT_URL}"', worker.MODEL_DOWNLOAD_COMMAND)
+        for text in (worker.MODEL_INSTALL_INSTRUCTION, worker.MODEL_INSTALL_INSTRUCTION_HTML,
+                     worker.MODEL_INSTALL_STEPS):
+            with self.subTest(text=text[:40]):
+                self.assertIn(worker.MODEL_INSTALL_COMMAND, text)
+                self.assertIn(worker.MODEL_SNAPSHOT_URL, text)
+                self.assertNotIn("branch.models fetch", text)
+
+    def test_the_readme_gives_the_same_two_commands(self) -> None:
+        from branch_napari import _worker as worker
+
+        root = Path(__file__).resolve().parents[2]
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        self.assertIn(worker.MODEL_DOWNLOAD_COMMAND, readme)
+        self.assertIn(worker.MODEL_INSTALL_COMMAND, readme)
+
+    def test_the_zip_is_the_one_the_zenodo_handoff_records(self) -> None:
+        from branch_napari import _worker as worker
+
+        handoff = Path(__file__).resolve().parents[2] / "docs" / "BRANCH_ZENODO_HANDOFF.md"
+        if not handoff.is_file():
+            self.skipTest("the Zenodo handoff is not part of this checkout")
+        self.assertIn(f"`{worker.MODEL_SNAPSHOT_FILENAME}`", handoff.read_text(encoding="utf-8"))
+
+
 class TileUnitCountTests(unittest.TestCase):
     def test_one_forward_per_batch_not_per_tile(self) -> None:
         """Overstating this by batch_size**2 would make a progress bar crawl and stall."""

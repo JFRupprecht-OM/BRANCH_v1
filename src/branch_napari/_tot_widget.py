@@ -75,9 +75,11 @@ from ._movie import add_movie_channel_layers, load_movie_channels
 from ._worker import (
     AGE_DEFAULT_ALIAS,
     BUD_DEFAULT_ALIAS,
+    MODEL_INSTALL_INSTRUCTION,
+    MODEL_INSTALL_INSTRUCTION_HTML,
+    MODEL_INSTALL_STEPS,
     SEG_DEFAULT_ALIAS,
     SEG_SOMA_DEFAULT_ALIAS,
-    TOT_FETCH_COMMANDS,
     CancellationToken,
     TotInferenceCancelled,
     TotModelLoad,
@@ -140,6 +142,13 @@ _AUTO_SAVE_TOOLTIP = (
     "and the run manifest. Untick for display-only work; Export the current plane... and "
     "Save output copy... then appear after a run."
 )
+
+#: The models each stage group needs, named on the Model line when missing.
+_STAGE_ALIASES = {
+    "SEG": (SEG_DEFAULT_ALIAS, SEG_SOMA_DEFAULT_ALIAS),
+    "BUD": (BUD_DEFAULT_ALIAS,),
+    "AGE": (AGE_DEFAULT_ALIAS,),
+}
 
 #: The Models line: the four canonical models by name, nothing more (owner, 2026-10-30).
 _MODELS_LINE = (
@@ -296,7 +305,7 @@ class TotInferenceWidget(_qt.QWidget):
         # any that is missing. No alternative models in this dock.
         # Just the names (owner request, 2026-10-30: no "(canonical, verified
         # local cache)"); their status is on the readiness line.
-        self._checkpoint_label = _qt.wrapped_label(_MODELS_LINE)
+        self._checkpoint_label = _qt.model_line_label(_MODELS_LINE)
         layout.addWidget(self._checkpoint_label)
         self._relation_alert = _qt.RelationAlert()
         layout.addWidget(self._relation_alert)
@@ -770,9 +779,9 @@ class TotInferenceWidget(_qt.QWidget):
             f"<b>Models:</b> loading {SEG_DEFAULT_ALIAS}, {SEG_SOMA_DEFAULT_ALIAS}, "
             f"{BUD_DEFAULT_ALIAS} and {AGE_DEFAULT_ALIAS}..."
         )
-        self._checkpoint_label.setToolTip("\n".join(
-            command for commands in TOT_FETCH_COMMANDS.values() for command in commands
-        ))
+        self._checkpoint_label.setToolTip(
+            f"To install a missing model, {MODEL_INSTALL_INSTRUCTION}."
+        )
         worker = as_thread_worker(load_tot_models_for_plugin)(
             device=self._device.currentText(),
         )
@@ -810,14 +819,14 @@ class TotInferenceWidget(_qt.QWidget):
             loaded.append(BUD_DEFAULT_ALIAS)
         if models.age is not None:
             loaded.append(AGE_DEFAULT_ALIAS)
-        missing = []
-        for group in models.errors:
-            commands = " and ".join(f"<code>{cmd}</code>" for cmd in TOT_FETCH_COMMANDS[group])
-            missing.append(f"{group}: run {commands}")
+        missing = ", ".join(alias for group in models.errors for alias in _STAGE_ALIASES[group])
         text = "<b>Models:</b> "
         if loaded:
             text += ", ".join(loaded) + " loaded. "
-        return text + "<b>Unavailable</b> — " + "; ".join(missing) + ", then retry under Advanced configuration."
+        return (
+            text + f"<b>Not installed</b> — {missing}. To install them, "
+            f"{MODEL_INSTALL_INSTRUCTION_HTML}, then retry under Advanced configuration."
+        )
 
     def _on_models_loaded(self, payload: TotModelLoad, load_id: int) -> None:
         if load_id != self._models_load_id:
@@ -834,10 +843,7 @@ class TotInferenceWidget(_qt.QWidget):
         self._checkpoint_label.setToolTip("\n".join(paths) or "No model loaded.")
         if payload.errors:
             lines = [f"{group}: {reason}" for group, reason in payload.errors.items()]
-            commands = [cmd for group in payload.errors for cmd in TOT_FETCH_COMMANDS[group]]
-            self._errors.show_message(
-                "\n".join(lines) + "\n\nRequired model commands:\n" + "\n".join(commands)
-            )
+            self._errors.show_message("\n".join(lines) + "\n\n" + MODEL_INSTALL_STEPS)
         self._run_id += 1
         self._clear_result_layers()
         self._invalidate_result()
@@ -847,12 +853,11 @@ class TotInferenceWidget(_qt.QWidget):
         if load_id != self._models_load_id:
             return
         self._models = None
-        commands = [cmd for group in TOT_FETCH_COMMANDS.values() for cmd in group]
         self._checkpoint_label.setText(
-            "<b>Models unavailable.</b> Run " + " and ".join(f"<code>{cmd}</code>" for cmd in commands)
-            + ", then retry under Advanced configuration."
+            "<b>Models unavailable.</b> To install them, "
+            f"{MODEL_INSTALL_INSTRUCTION_HTML}, then retry under Advanced configuration."
         )
-        self._errors.show_message(f"{exc}\n\nRequired model commands:\n" + "\n".join(commands))
+        self._errors.show_message(f"{exc}\n\n{MODEL_INSTALL_STEPS}")
 
     def _on_models_load_finished(self, load_id: int) -> None:
         if load_id != self._models_load_id:
@@ -893,8 +898,10 @@ class TotInferenceWidget(_qt.QWidget):
                 missing = self._models.missing_for(stages)
                 if missing:
                     group = next(iter(missing))
-                    commands = " and ".join(TOT_FETCH_COMMANDS[group])
-                    reason = f"TOT needs the canonical {group} model; run {commands}."
+                    reason = (
+                        f"TOT needs the canonical {group} model, which is not installed; "
+                        f"{MODEL_INSTALL_INSTRUCTION}."
+                    )
                 elif self._memory is not None and self._memory.verdict is MemoryVerdict.REFUSE:
                     reason = self._memory.message
         previous = self._controls._blocked_reason

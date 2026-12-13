@@ -43,10 +43,11 @@ from ._examples import (
 from ._movie import add_movie_channel_layers, load_movie_channels
 from ._worker import (
     CancellationToken,
+    MODEL_INSTALL_INSTRUCTION,
+    MODEL_INSTALL_INSTRUCTION_HTML,
+    MODEL_INSTALL_STEPS,
     SEG_DEFAULT_ALIAS,
-    SEG_FETCH_COMMAND,
     SEG_SOMA_DEFAULT_ALIAS,
-    SEG_SOMA_FETCH_COMMAND,
     SegModelBundleLoad,
     SegRunResult,
     SegTrackProgress,
@@ -174,7 +175,7 @@ class SegInferenceWidget(_qt.QWidget):
         # verified cache; retrying, the provenance rows and the relation to the
         # training data live under Advanced configuration, and the alert below
         # the line appears only when that relation warns.
-        self._checkpoint_label = _qt.wrapped_label(
+        self._checkpoint_label = _qt.model_line_label(
             f"<b>Model:</b> canonical SEG models {SEG_DEFAULT_ALIAS} and "
             f"{SEG_SOMA_DEFAULT_ALIAS}, loaded automatically from the verified cache."
         )
@@ -211,8 +212,8 @@ class SegInferenceWidget(_qt.QWidget):
         # device, the one adjustable SEG setting, and automatic saving.
         self._pick_checkpoint = _qt.QPushButton("Retry canonical models")
         self._pick_checkpoint.setToolTip(
-            "Retry verified local-cache loading. Missing model commands: "
-            f"{SEG_FETCH_COMMAND}; {SEG_SOMA_FETCH_COMMAND}"
+            "Retry verified local-cache loading. To install a missing model, "
+            f"{MODEL_INSTALL_INSTRUCTION}."
         )
         self._pick_checkpoint.clicked.connect(self._on_pick_checkpoint)
         self._banner = _qt.ProvenanceBanner()
@@ -564,7 +565,7 @@ class SegInferenceWidget(_qt.QWidget):
         )
         self._checkpoint_label.setToolTip(
             f"Shared registry aliases {SEG_DEFAULT_ALIAS}, {SEG_SOMA_DEFAULT_ALIAS}. "
-            f"Missing model commands: {SEG_FETCH_COMMAND}; {SEG_SOMA_FETCH_COMMAND}"
+            f"To install a missing model, {MODEL_INSTALL_INSTRUCTION}."
         )
         worker = as_thread_worker(load_seg_model_bundle_for_plugin)(
             device="cpu",
@@ -651,17 +652,12 @@ class SegInferenceWidget(_qt.QWidget):
         self._soma_checkpoint_metadata = {}
         self._checkpoint_trust = None
         self._checkpoint_label.setText(
-            "<b>Model unavailable:</b> the canonical SEG model bundle is missing. Run "
-            f"<code>{SEG_FETCH_COMMAND}</code> and "
-            f"<code>{SEG_SOMA_FETCH_COMMAND}</code>, then retry under Advanced configuration."
+            f"<b>Model unavailable:</b> {SEG_DEFAULT_ALIAS} and {SEG_SOMA_DEFAULT_ALIAS} are "
+            f"not installed. To install them, {MODEL_INSTALL_INSTRUCTION_HTML}, then retry "
+            "under Advanced configuration."
         )
-        self._checkpoint_label.setToolTip(
-            f"{SEG_FETCH_COMMAND}\n{SEG_SOMA_FETCH_COMMAND}"
-        )
-        self._errors.show_message(
-            f"{exc}\n\nRequired model commands:\n{SEG_FETCH_COMMAND}\n"
-            f"{SEG_SOMA_FETCH_COMMAND}"
-        )
+        self._checkpoint_label.setToolTip(MODEL_INSTALL_INSTRUCTION)
+        self._errors.show_message(f"{exc}\n\n{MODEL_INSTALL_STEPS}")
 
     def _on_checkpoint_load_finished(
         self,
@@ -702,9 +698,15 @@ class SegInferenceWidget(_qt.QWidget):
             elif self._checkpoint_worker is not None:
                 reason = "Loading the canonical SEG safetensors model in the background..."
             elif self._predictor is None:
-                reason = f"Canonical membrane model is missing. Run: {SEG_FETCH_COMMAND}"
+                reason = (
+                    f"Canonical membrane model {SEG_DEFAULT_ALIAS} is not installed; "
+                    f"{MODEL_INSTALL_INSTRUCTION}."
+                )
             elif self._soma_predictor is None:
-                reason = f"Canonical soma model is missing. Run: {SEG_SOMA_FETCH_COMMAND}"
+                reason = (
+                    f"Canonical soma model {SEG_SOMA_DEFAULT_ALIAS} is not installed; "
+                    f"{MODEL_INSTALL_INSTRUCTION}."
+                )
             elif self._memory is not None and self._memory.verdict is MemoryVerdict.REFUSE:
                 reason = self._memory.message
         self._controls.set_blocked(reason)

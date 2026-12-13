@@ -207,6 +207,36 @@ BUD_DEFAULT_ALIAS = "bud-default"
 BUD_DEFAULT_ARTIFACT_ID = "mep_20260727_bud_historical_resnet50_v1"
 BUD_FETCH_COMMAND = f"python -m branch.models fetch {BUD_DEFAULT_ARTIFACT_ID}"
 
+# How a missing canonical model is installed. The four fetch commands above
+# stay because the release records cite them, but ``fetch`` has no registered
+# download address: the published route is the models ZIP of the Zenodo record
+# (DOI 10.5281/zenodo.23762033), which holds all four models and is installed
+# by ``import-snapshot``. The docks show this instruction, once, wherever a
+# model is missing.
+MODEL_SNAPSHOT_FILENAME = "zenodo_branch_models_20261029_838a9345.zip"
+MODEL_SNAPSHOT_URL = (
+    f"https://zenodo.org/records/23762033/files/{MODEL_SNAPSHOT_FILENAME}?download=1"
+)
+MODEL_DOWNLOAD_COMMAND = f'curl.exe -L --fail -o {MODEL_SNAPSHOT_FILENAME} "{MODEL_SNAPSHOT_URL}"'
+MODEL_INSTALL_COMMAND = f"python -m branch.models import-snapshot {MODEL_SNAPSHOT_FILENAME}"
+#: One sentence, plain text: status lines, gate reasons and tooltips.
+MODEL_INSTALL_INSTRUCTION = (
+    f"download {MODEL_SNAPSHOT_FILENAME} from {MODEL_SNAPSHOT_URL}, "
+    f"then run {MODEL_INSTALL_COMMAND}"
+)
+#: The same, for the rich-text Model line: the address is a link.
+MODEL_INSTALL_INSTRUCTION_HTML = (
+    f'download <a href="{MODEL_SNAPSHOT_URL}">{MODEL_SNAPSHOT_FILENAME}</a> from Zenodo, '
+    f"then run <code>{MODEL_INSTALL_COMMAND}</code>"
+)
+#: The two commands, one per line so they can be copied: the error panel.
+MODEL_INSTALL_STEPS = (
+    "To install the four models (2.4 GB), run in a terminal where the branch "
+    "environment is active:\n"
+    f"{MODEL_DOWNLOAD_COMMAND}\n"
+    f"{MODEL_INSTALL_COMMAND}"
+)
+
 
 @dataclass
 class SegArtifactLoad:

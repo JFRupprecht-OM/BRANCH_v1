@@ -40,6 +40,7 @@ from branch_napari._worker import (
     AgeMembraneDisplay,
     AgeRunResult,
     CancellationToken,
+    MODEL_INSTALL_INSTRUCTION,
     SegArtifactLoad,
     SegOutputContract,
     age_display_inference_steps,
@@ -52,7 +53,7 @@ from tests.napari.test_widgets import _Viewer, capturing_worker
 PREDICT = "branch.seg.portable.predict_historical_seg_probabilities"
 STUB_METADATA = {"threshold": 0.3, "artifact_id": "stub-seg", "artifact_sha256": "a" * 64,
                  "manifest_sha256": "b" * 64, "release_record_sha256": "c" * 64}
-SEG_FETCH = "python -m branch.models fetch mep_20260727_seg_skeleton_resnet50_v1"
+SEG_INSTALL = f"If seg-default is not installed, {MODEL_INSTALL_INSTRUCTION}."
 
 
 def _seg_load(device="cpu"):
@@ -415,7 +416,7 @@ class AgeDockDisplayTests(unittest.TestCase):
         self.assertIs(widget._result, result)
         self.assertEqual(widget._errors._text.toPlainText(),
                          "Membrane mask unavailable: RuntimeError: CUDA out of memory. The AGE result is kept. "
-                         + SEG_FETCH)
+                         + SEG_INSTALL)
         self.assertIn("Membrane mask unavailable", widget._controls._status.text())
         self.assertFalse(self.viewer.layers["movie — AGE age map"].visible)
 

@@ -329,11 +329,6 @@ It reads the installed model again and prints a short report, in which
 `"integrity_verified"` is `true`. The same command checks the three other
 aliases.
 
-> **A message about `fetch`?** When a model is missing, SEG, BUD, AGE and the
-> napari widgets name a command `python -m branch.models fetch ...`. Run
-> `import-snapshot` in its place: the models are distributed only as the ZIP
-> of step 1.
-
 More: the [reference](docs/BRANCH_REFERENCE.md#pretrained-models) says how the
 models are checked and how to list, locate or move them.
 
@@ -408,8 +403,8 @@ napari
 **Step 2. Open a BRANCH widget.** In the `Plugins` menu, choose
 `BRANCH.SEG + TRACK — Inference`. The widget opens with the 11-frame example
 movie already loaded, and loads its two models by itself. Above the **Run**
-button, a line reads "Ready for inference." If the **Model** line shows a
-`fetch` command instead, the models are not installed: go back to
+button, a line reads "Ready for inference." If the **Model** line says that
+the models are not installed, go back to
 [Get the pretrained models](#get-the-pretrained-models).
 
 **Step 3. Press Run.** The **Frame range** is already `0-10`, the eleven

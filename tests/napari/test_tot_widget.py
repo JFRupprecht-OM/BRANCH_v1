@@ -331,7 +331,7 @@ class TotWidgetTests(unittest.TestCase):
     # --------------------------------------------------------------- gate
 
     def test_the_gate_names_what_is_missing(self) -> None:
-        from branch_napari._worker import AGE_FETCH_COMMAND
+        from branch_napari._worker import MODEL_INSTALL_COMMAND
 
         widget = self._tot()
         self.assertEqual(widget._controls._blocked_reason, "Load a grayscale TYX movie.")
@@ -343,7 +343,9 @@ class TotWidgetTests(unittest.TestCase):
         widget._models_worker = None
         widget._models = _models(age=False)
         widget._refresh_gate()
-        self.assertIn(AGE_FETCH_COMMAND, widget._controls._blocked_reason)
+        self.assertIn("AGE", widget._controls._blocked_reason)
+        self.assertIn(MODEL_INSTALL_COMMAND, widget._controls._blocked_reason)
+        self.assertNotIn("branch.models fetch", widget._controls._blocked_reason)
         self.assertFalse(widget._controls._run.isEnabled())
         # A missing model blocks only the stages that need it.
         self._box(widget, "AGE").setChecked(False)
@@ -351,8 +353,10 @@ class TotWidgetTests(unittest.TestCase):
         self.assertTrue(widget._controls._run.isEnabled())
         self.assertEqual(widget._controls._status.text(), "Ready for inference.")
 
-    def test_the_model_line_names_the_canonical_models_or_the_fetch_command(self) -> None:
-        from branch_napari._worker import AGE_FETCH_COMMAND
+    def test_the_model_line_names_the_canonical_models_or_the_install_route(self) -> None:
+        from branch_napari._worker import (
+            MODEL_DOWNLOAD_COMMAND, MODEL_INSTALL_COMMAND, MODEL_SNAPSHOT_URL,
+        )
 
         widget = self._loaded(models=False)
         widget._models_load_id = 3
@@ -371,11 +375,18 @@ class TotWidgetTests(unittest.TestCase):
         self.assertEqual(widget._controls._status.text(), "Ready for inference.")
         widget._models_load_id = 4
         widget._on_models_loaded(_models(age=False), 4)
-        self.assertIn(AGE_FETCH_COMMAND, widget._checkpoint_label.text())
-        self.assertIn(AGE_FETCH_COMMAND, widget._errors._text.toPlainText())
+        line = widget._checkpoint_label.text()
+        panel = widget._errors._text.toPlainText()
+        self.assertIn("Not installed</b> — age-default.", line)
+        self.assertIn(MODEL_INSTALL_COMMAND, line)
+        self.assertIn(MODEL_SNAPSHOT_URL, line)
+        self.assertTrue(widget._checkpoint_label.openExternalLinks())
+        self.assertIn(MODEL_DOWNLOAD_COMMAND, panel)
+        self.assertIn(MODEL_INSTALL_COMMAND, panel)
+        self.assertNotIn("branch.models fetch", line + panel)
         # A stale load never overwrites the current one.
         widget._on_models_loaded(_models(), 3)
-        self.assertIn(AGE_FETCH_COMMAND, widget._checkpoint_label.text())
+        self.assertIn(MODEL_INSTALL_COMMAND, widget._checkpoint_label.text())
 
     # ---------------------------------------------------------------- run
 
