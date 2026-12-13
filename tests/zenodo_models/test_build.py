@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import tempfile
@@ -14,7 +15,6 @@ import torch
 from branch.models.importing import import_snapshot, parse_checksums
 from branch.models.promotion import PromotionRecord
 from branch.models.registry import load_registry
-from branch.shared.paths import repository_root
 from models.fixtures import expectation, synthetic_manifest, write_artifact, write_registry
 from models.test_importing import ALIAS, promoted_registry
 from tools.zenodo_models import build as build_module
@@ -171,9 +171,14 @@ class ZenodoSnapshotConstantsTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(LICENSE_TEXT_FILE.read_bytes()).hexdigest(), LICENSE_TEXT_SHA256)
 
     def test_licensor_list_matches_the_manuscript_authors(self) -> None:
-        manuscript = repository_root() / "Development_Method_Revtex" / "main.tex"
+        # The manuscript is not part of this repository. Point the variable at
+        # the live draft's main .tex file to run this check; it is only read.
+        location = os.environ.get("BRANCH_MANUSCRIPT_TEX", "").strip()
+        if not location:
+            self.skipTest("BRANCH_MANUSCRIPT_TEX is not set")
+        manuscript = Path(location)
         if not manuscript.is_file():
-            self.skipTest("the manuscript source is not part of this checkout")
+            self.skipTest(f"BRANCH_MANUSCRIPT_TEX does not name a file: {location}")
         text = manuscript.read_text(encoding="utf-8")
         authors = tuple(name.rstrip("*").strip() for name in re.findall(r"\\author\{([^}]*)\}", text))
         self.assertEqual(authors, MANUSCRIPT_AUTHORS)

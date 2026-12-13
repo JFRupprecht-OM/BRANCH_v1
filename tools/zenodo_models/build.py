@@ -50,8 +50,8 @@ PROMOTION_DOCUMENTS = {
     "branch.bud/historical_bud_detection": "docs/BRANCH_BUD_MODEL_PROMOTION.md",
     "branch.age/age_estimation": "docs/BRANCH_AGE_MODEL_PROMOTION.md",
 }
-# Owner decision 2026-10-29: the licensor is the author list of
-# Development_Method_Revtex/main.tex (tests keep the two in agreement).
+# Owner decision 2026-10-29: the licensor is the author list of the manuscript
+# (a test compares the two when BRANCH_MANUSCRIPT_TEX names the live draft).
 MANUSCRIPT_TITLE = "Inference of Dendrite Dynamics: the BRANCH suite"
 MANUSCRIPT_AUTHORS = (
     "Marc-Eric Perrin",
