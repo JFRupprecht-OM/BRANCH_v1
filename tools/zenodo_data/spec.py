@@ -28,8 +28,8 @@ BUNDLES = ("seg", "bud", "age", "track", "age_real", "movies", "cut")
 DEFLATED_BUNDLES = ("track", "age_real", "cut")
 
 # Sealed validation runs that hold the TRACK benchmark t1-20250921 (owner
-# decision 2026-10-29: upload it, labelled as a new benchmark, not the
-# published TRACK table of main.tex:309).
+# decision 2026-10-29: upload it, labelled as a new benchmark). The article has
+# since adopted it: its TRACK table prints the scores of this benchmark.
 RECONCILIATION = "outputs/validation_reconciliation"
 TRACK_RUN = f"{RECONCILIATION}/20261027T074314Z_d11-c-t1-track_01"
 UTRACK_RUN = f"{RECONCILIATION}/20261028T091339Z_t1-utrack_01"

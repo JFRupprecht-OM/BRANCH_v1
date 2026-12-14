@@ -345,8 +345,9 @@ truth only** — the prediction-side filter exists in the reference and is comme
 So a 20-frame track is counted by `CT_min20` and excluded from `TF_min20`, and a
 two-frame prediction is invisible to `CT_min20` while still scoring under `TF_min20`.
 Both published numbers depend on which convention was used, so both are preserved
-verbatim and the `evaluate` report states each one. The manuscript says "superior to 20
-frames" for both, which matches neither exactly.
+verbatim and the `evaluate` report states each one. The supplement of the article states
+the two conventions as the code applies them: tracks of at least 20 frames on both sides
+for CT, ground-truth tracks of more than 20 frames for TF.
 
 Two more properties of these metrics: coordinates are compared for **exact** equality
 (these are simulated data on one pixel grid, and a tolerance would let a tracker score
@@ -361,20 +362,20 @@ per-movie ratios gives a different answer — on this corpus the two differ by 4
 which is small enough to read as a floating-point tolerance and is a different
 statistic. `aggregate_track_metrics` implements the correct rule.
 
-### The manuscript disagrees with the code in two places
+### The article and the code agree on the costs and the gates
 
-Both are **manuscript-correction candidates**: the code is authoritative by owner
-decision (2026-07-27), so the paper should be fixed rather than the code.
+The supplement of the article prints the values this module uses:
 
-| Quantity | Manuscript | Code | Note |
-|---|---|---|---|
-| Basis cost | Eq. (320): `d(b1,b2) + 10` | `d + 10·d_angle` | The manuscript's own commented-out Eq. (324) matches the code; the active equation is a typo |
-| Tip distance gate | 40 px (line 343) | **48 px** | The latest legacy code wins |
+| Quantity | Article and code |
+|---|---|
+| Basis cost | `d + 10·d_angle` |
+| Basis gate | `d < 30` px and `d_angle < 2π/3` |
+| Tip gate | `d < 48` px and `d_angle < π/2` |
+| Tip dissimilarity `h` | `(m/2)/((m/2)+u) = m/(m+2u)` |
 
-The basis *gating* has the same shape of discrepancy — the manuscript gives `d < 30`
-only, the code also requires `d_angle < 2π/3` — and again the commented-out equation
-agrees with the code. The tip dissimilarity `h` agrees exactly:
-`(m/2)/((m/2)+u) = m/(m+2u)`.
+Earlier drafts printed `d + 10` for the basis cost, a basis gate on `d` alone and a tip
+gate of 40 px. They were corrected to the code, which is authoritative by owner decision
+(2026-07-27).
 
 ### Three parameters that refuse to default
 
@@ -476,10 +477,19 @@ On the movies where skan displaces nothing, **the whole artifact set is reproduc
 for byte** — all three label stacks, every `skel_mask.tif`, and 307 of 307 branch CSVs
 and `.npz` across three movies under `legacy_replay`.
 
-**What is not reproducible.** The manuscript's F1 0.81 / CT 0.45 / TF 0.86 are scored
-against the *simulated* ground truth in `branch_tracking_validation`, which is not
-provisioned. Even with it, this corpus is 11 frames a movie, so the published `min20`
-restriction empties both sides.
+**The published scores come from another data set, and they are reproducible.** The
+article's table (link precision 0.95, link F1 0.84, complete tracks 0.47, track
+fraction 0.88, against 0.67, 0.64, 0.11 and 0.74 for u-track) is benchmark
+`t1-20250921`: ten simulated sequences of 300 frames with known tip tracks, on which
+both trackers link the same detections. The simulations, the tracks of both trackers and
+their scores are archived in the TRACK ZIP of the
+[Zenodo record](../../../README.md#zenodo-record),
+`zenodo_branch_data_track_20261029_0f630beb.zip`. Section 8 of the
+[tutorial](../../../notebooks/01_track_minimal_workflows.ipynb) pools the stored scores
+into the article's values, then tracks a sequence again with this module and obtains the
+stored tip table and the stored scores of both trackers. The 26 movies above are not
+that benchmark: they are recordings without reference tracks, of 11 frames each, so the
+`min20` restriction would empty both sides.
 
 ---
 
@@ -543,12 +553,15 @@ here; inspect the skips before claiming coverage.
   `Trajectory` asserts frame contiguity and `analysis/branches.py` indexes on it, so adding gap
   closing fails loudly in both places by design — start there, not at the linker.
 - **No state or phase inference, and no transition-rate timing.** Not in v1.
-- **No u-track comparison.** No MATLAB dependency, by decision. `evaluate` takes N
-  prediction sources so that a future benchmark is a change of caller, not of contract.
+- **u-track is not run here.** No MATLAB dependency, by decision. The published
+  comparison scores u-track tracks computed once in MATLAB (u-track 2.3, in two
+  dimensions, with its default script for tips) and stored in the TRACK ZIP; `evaluate`
+  takes them as a second prediction.
 - **`detect` and `migrate` are unimplemented.**
 - **`dendrotree_mask2nx_v1` is unvalidated**, as above.
-- **`branch_tracking_validation` is unprovisioned**, so the published metrics cannot be
-  reproduced.
+- **The catalog key `branch_tracking_validation` is null.** The published benchmark is
+  read by path from the unpacked TRACK ZIP, as the tutorial does, not through the
+  catalog.
 - **The `<3`-frame persistence drop can in principle leave holes in the numbering.** It
   never does on input from `get_branches`, because a branch spanning three frames
   emitted at least three tuples while a dropped one emitted at most two — so descending

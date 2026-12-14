@@ -222,7 +222,7 @@ class TrackBundleTests(unittest.TestCase):
             self.assertEqual(archive.read(info), source.read_bytes())
             self.assertIn(b"GNU General Public License v3", archive.read(top + "LICENSE"))
             readme_text = archive.read(top + "README.md").decode("utf-8")
-            self.assertIn("not the data set behind the published TRACK table", readme_text)
+            self.assertIn("This is the data set behind the TRACK table of the article", readme_text)
             self.assertIn("| BRANCH tracking | 0.900 | 0.800 | 0.850 | 0.500 | 0.900 | - | 0.400 |", readme_text)
 
 

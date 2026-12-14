@@ -70,8 +70,8 @@ class GatingTests(unittest.TestCase):
         self.assertTrue(np.isinf(matrix[0, 2]))
 
     def test_the_angle_term_is_weighted(self) -> None:
-        """The manuscript prints d + 10; its own commented equation and the code
-        both say d + 10*d_angle, and the code wins."""
+        """d + 10*d_angle, as the article prints; its earlier drafts printed
+        d + 10."""
         a = np.array([[0.0, 0.0, 0.0]])
         b = np.array([[3.0, 4.0, 0.5]])
         matrix = basis_cost_matrix(a, b, distance_thresh=30.0,

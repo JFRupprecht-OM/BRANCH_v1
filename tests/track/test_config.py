@@ -53,8 +53,8 @@ class DefaultTableTests(unittest.TestCase):
             with self.subTest(parameter=name):
                 self.assertEqual(getattr(config, name), expected)
 
-    def test_tip_gate_is_the_code_value_not_the_manuscript_one(self) -> None:
-        """48 px, not the manuscript's 40. Owner decision: the code wins."""
+    def test_tip_gate_is_48_pixels(self) -> None:
+        """48 px, as the article prints; its earlier drafts printed 40."""
         self.assertEqual(TrackConfig().tip_max_dist, 48.0)
 
     def test_the_validated_builder_is_the_default(self) -> None:

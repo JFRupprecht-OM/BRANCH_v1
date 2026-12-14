@@ -291,7 +291,7 @@ class ReadmeAgreementTests(unittest.TestCase):
             "CT and TF filter differently",
             "TrackCancelled",
             "PROVENANCE_UNKNOWN",
-            "48",                       # the manuscript's 40 px vs the code's 48
+            "48",                       # the tip gate, in pixels
         ):
             with self.subTest(caveat=fragment):
                 self.assertIn(fragment, text)

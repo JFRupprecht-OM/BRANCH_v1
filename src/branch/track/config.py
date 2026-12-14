@@ -110,9 +110,8 @@ class TrackConfig:
     junction_death_cost: float = 0.3
 
     # --- tip linking -------------------------------------------------------
-    #: The manuscript prints 40 px; the code uses 48 and the code wins
-    #: (owner decision, 2026-07-27). Recorded as a manuscript-correction
-    #: candidate, not silently reconciled.
+    #: 48 px, as the article prints. Its earlier drafts printed 40 px and were
+    #: corrected to the code (owner decision, 2026-07-27).
     tip_max_dist: float = 48.0
     tip_max_angle: float = math.pi / 2.0
     tip_birth_cost: float = 0.7

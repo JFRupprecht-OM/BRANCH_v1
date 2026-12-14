@@ -87,8 +87,8 @@ def basis_cost_matrix(
     """Cost of linking each basis in one frame to each basis in the next.
 
     ``cost = euclid + angle_weight * angle_dist``, with ``inf`` outside either
-    gate. Note the manuscript prints ``d + 10`` for this; its own commented-out
-    equation and the code both say ``d + 10 * d_angle``, and the code wins.
+    gate. The article prints the same ``d + 10 * d_angle``; its earlier drafts
+    printed ``d + 10`` and were corrected to the code.
 
     ``positions`` are ``(n, 3)`` arrays of ``[row, column, angle]``.
     """

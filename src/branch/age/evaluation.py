@@ -227,7 +227,9 @@ def evaluate_packaged_legacy_predictions(
             "sparse zero is unknown rather than background",
             "dense support metrics are unavailable",
             "physical frame intervals are unverified; metrics are in frames",
-            "manuscript values 9.3/7.2/25/18 are historical, not reproduction targets",
+            "the packaged files ij_sift/age_64_forward.tif date from July 2024 and are not the output "
+            "of age-default; the article's experimental value 7.3 is age-default with its default "
+            "runtime (7.25)",
         ],
     }
 

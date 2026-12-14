@@ -381,9 +381,9 @@ class CorpusLengthSeriesTests(unittest.TestCase):
 #: Measured in M8 by scoring this port's tip tracks against the packaged
 #: ``tips.npz`` with the M8 metrics, aggregated by sum-then-recompute.
 #:
-#: **This is not the manuscript's benchmark.** That one scores against the
-#: *simulated* ground truth in ``branch_tracking_validation``, which is not
-#: provisioned, so F1 0.81 / CT 0.45 / TF 0.86 remain unreproducible. What this
+#: **This is not the article's benchmark.** That one, t1-20250921, scores ten
+#: simulated sequences against their known tip tracks; it is archived in the
+#: TRACK ZIP of the Zenodo record and the TRACK tutorial reproduces it. What this
 #: measures is agreement with the packaged answer -- the same comparison the M6
 #: gate makes structurally, expressed in the metrics M8 defines, which turns
 #: "19 of 26 byte-identical" into a number for the other seven.

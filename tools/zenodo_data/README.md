@@ -30,7 +30,9 @@ movies, the BRANCH and u-track results, the vendored u-track code (kept under it
 GPL v3 licence) and the run records. It is the only deflated bundle, because the
 sparse label movies shrink about 400-fold. Its inventory checks every file
 against the runs' own `checksums.sha256`, `working_copies.jsonl` and u-track
-`MANIFEST.sha256`. It is not the data set behind the published TRACK table.
+`MANIFEST.sha256`. It is the data set behind the TRACK table of the article;
+the ZIP uploaded on 2026-10-29 still carries the earlier sentence that says
+the contrary, written before the article adopted this benchmark.
 
 The `cut` bundle (owner decision 2026-12-11) packs the loop-opening benchmark
 of BRANCH.Cut on the 19 annotated frames of `skeleton_loop`: the reference

@@ -287,5 +287,11 @@ python -m unittest discover -s tests -v
 
 The executable metric of record is `age_category_mae`, the unweighted mean of
 per-observed-age MAE. Manuscript formula/prose interpretations are emitted only
-as separately named diagnostics. Recorded values `9.3`, `7.2`, `25`, and `18`
-are historical, not reproduction or promotion targets.
+as separately named diagnostics.
+
+The article prints 9.3 and 25.0 frames on synthetic data, and 7.3 and 18.0 frames
+on experimental data, for BRANCH.Age and for naive propagation. The experimental
+pair is the score of record on the ten movies of `age_validation_real`: 7.25 for
+`age-default` with its default runtime, and 18.03 for the propagation baseline on
+the same pixels. The synthetic pair dates from the historical evaluation: two of
+its 33 cases have no retained reference, so it cannot be computed again.

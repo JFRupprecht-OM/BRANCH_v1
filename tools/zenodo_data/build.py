@@ -154,11 +154,11 @@ def track_readme(top: str, inventory: Mapping[str, Any], year: int, data_root: P
         f"({MANUSCRIPT_TITLE}; {', '.join(MANUSCRIPT_AUTHORS)}) and its comparison with u-track, "
         "on ten simulated movies generated on 2025-09-21.",
         "",
-        "**This is not the data set behind the published TRACK table** (manuscript Table, "
-        "`main.tex:309`): that earlier simulation corpus and its tracker outputs were not found. "
-        "The ten movies here are a later generation, benchmarked in 2026 as "
-        "`t1-20250921-branch-track/v1` and `t1-20250921-utrack-vendored/v1`, two new benchmarks "
-        "with their own identity that tuned nothing.",
+        "**This is the data set behind the TRACK table of the article**: the scores below are "
+        "the ones it prints. The ten movies were benchmarked in 2026 as "
+        "`t1-20250921-branch-track/v1` and `t1-20250921-utrack-vendored/v1`, two benchmarks "
+        "with their own identity that tuned nothing. Earlier drafts of the article printed the "
+        "scores of an earlier simulation corpus, which was not found with its tracker outputs.",
         "",
         "## Results of record (corpus, sum-then-recompute over the 10 scenarios)",
         "",
