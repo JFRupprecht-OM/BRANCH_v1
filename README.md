@@ -11,22 +11,17 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
 **BRANCH** (Branch Reconstruction, Association, Nascence, Chronology and
-Hierarchy) is an analysis pipeline that segments, tracks, detects new branches,
-estimates local age and opens loops in 2D time-lapse images of branching
-networks. It was developed for Drosophila dendritic-arbor data, and it answers
-five questions about a movie of such a network, each with its own module:
-where the network is (SEG), how each branch tip moves (TRACK), where a new
-branch appears (BUD), how old each piece of branch is (AGE), and where the
-loops of the skeleton must be opened (CUT).
+Hierarchy) is an analysis pipeline for 2D time-lapse images of branching
+networks, developed for Drosophila dendritic-arbor data. Its five modules
+segment the network (SEG), track its branch tips (TRACK), detect new branches
+(BUD), estimate local age (AGE) and open the loops of the skeleton (CUT).
 [More information on the BRANCH data workflow](#more-information-on-the-branch-data-workflow) says what each
 module reads and writes.
 
-The repository packages BRANCH version `1.0.0`: the five scientific modules
-SEG, TRACK, BUD, AGE and CUT, and a napari plugin that runs the first four.
-The pretrained models of SEG, BUD and AGE, their training and validation data,
-the TRACK and CUT benchmarks and the supplementary movies are archived in the
-[Zenodo record](#zenodo-record). The Python distribution is named
-`branch-method` and the import package `branch`.
+The repository packages BRANCH version `1.0.0`, with a napari plugin.
+Pretrained models, experimental data and benchmarks are archived in the
+[Zenodo record](#zenodo-record); see also the
+[preprint](https://doi.org/10.64898/2026.12.11.773244).
 
 This page goes from an empty computer to a first result: [Install](#install),
 then [Usage](#usage). What it leaves out is one link away, in the
