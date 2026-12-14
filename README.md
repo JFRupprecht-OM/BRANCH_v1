@@ -568,23 +568,22 @@ applicable.
 
 ## Citation
 
-Please cite the BRANCH bioRxiv preprint. The bracketed fields are filled in
-once the preprint is posted.
+Please cite the BRANCH bioRxiv preprint:
 
 > Marc-Eric Perrin, Yan Plotze, Claire Bertet, Maximilien Courgeon, Thomas
 > Lecuit, and Jean-François Rupprecht. *Inference of Dendrite Dynamics: the
-> BRANCH suite.* bioRxiv. [BIORXIV VERSION OR POSTING DATE]. [BIORXIV DOI].
-> [BIORXIV URL].
+> BRANCH suite.* bioRxiv 2026.12.11.773244, version 1, posted 13 December
+> 2026. <https://doi.org/10.64898/2026.12.11.773244>
 
 ```bibtex
 @article{PerrinBRANCHbioRxiv,
   author = {Perrin, Marc-Eric and Plotze, Yan and Bertet, Claire and Courgeon, Maximilien and Lecuit, Thomas and Rupprecht, Jean-François},
   title = {Inference of Dendrite Dynamics: the {BRANCH} suite},
   journal = {bioRxiv},
-  year = {[BIORXIV POSTING YEAR]},
-  doi = {[BIORXIV DOI]},
-  url = {[BIORXIV URL]},
-  note = {[BIORXIV VERSION OR POSTING DATE]}
+  year = {2026},
+  doi = {10.64898/2026.12.11.773244},
+  url = {https://www.biorxiv.org/content/10.64898/2026.12.11.773244v1},
+  note = {Version 1, posted 13 December 2026}
 }
 ```
 
