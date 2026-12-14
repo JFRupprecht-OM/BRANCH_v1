@@ -27,7 +27,7 @@ error grows where loops are opened in the wrong place.
   (but for the last bin, see quirk 2).
 
 **Two quirks of the delivered code are kept**, by the owner's decision, because
-the published numbers depend on them:
+the delivered values are reproduced exactly only with them:
 
 1. the step that should mark the root region on a prediction that is not a
    Branch.Cut output uses a mask that is always empty, so it marks nothing
@@ -41,9 +41,10 @@ the published numbers depend on them:
   before the bins are computed. Default 50 px, which gives the published
   values; ``None`` gives the whole range, as in the packaged ``metrics.json``.
 * ``weighting``: ``equal_per_distance`` (the delivered weights, default) or
-  ``inverse_frequency`` (the formula as printed in the SI: the per-distance
-  means ``e_a`` are themselves weighted by ``1 / n_a``, so a pair weighs
-  ``1 / n_a**2``).
+  ``inverse_frequency`` (the formula of earlier drafts of the article's
+  supplement: the per-distance means ``e_a`` are themselves weighted by
+  ``1 / n_a``, so a pair weighs ``1 / n_a**2``). The article now prints the
+  equal weights.
 * ``binning``: ``histogram`` (the delivered 50 bins) or ``integer`` (one bin
   per rounded distance; ``max_distance`` then applies to the rounded value).
   ``inverse_frequency`` is defined on integer distances only.
@@ -101,8 +102,8 @@ class WmaeOptions:
             raise CutMetricError(f"binning must be one of {BINNINGS}, got {self.binning!r}")
         if self.weighting == "inverse_frequency" and self.binning != "integer":
             raise CutMetricError(
-                "inverse_frequency is the SI formula, which is written for integer "
-                "distances: use binning='integer' with it")
+                "inverse_frequency is written for integer distances: "
+                "use binning='integer' with it")
         if self.max_distance is not None:
             if isinstance(self.max_distance, bool) or not isinstance(
                     self.max_distance, (int, float)) or not self.max_distance > 0:

@@ -8,10 +8,11 @@ version of 2025-06-04) and of the evaluation script behind the published
 numbers. It reproduces that code and does not improve on it: where the two
 could differ, the original wins and the difference is written down.
 
-> **Read [What the manuscript says differently](#what-the-manuscript-says-differently)
-> before quoting this module.** Stability here is the *minimum* of forward age
-> and persistence, a second pass cuts what the first leaves, and the WMAE gives
-> every distance bin the same weight.
+> **Three points to know before quoting this module.** Stability is the
+> *minimum* of forward age and persistence, a second pass cuts what the first
+> leaves, and the WMAE gives every distance bin the same weight. The article
+> describes the same procedure: see
+> [Agreement with the article](#agreement-with-the-article).
 
 ---
 
@@ -241,7 +242,8 @@ that reproduces the packaged `metrics.json`.
 
 ### Two behaviors of the original script that are kept
 
-They are kept on purpose: the published values depend on them.
+They are kept on purpose: the values of the original script are reproduced
+exactly only with them.
 
 1. **The root mask of a `--skeleton` prediction is always empty.** The original
    script means to mark the root region on such a prediction, but builds the
@@ -266,15 +268,34 @@ the packaged dataset a plain 8-connected pixel graph gives 3.91 in place of
 
 ---
 
-## What the manuscript says differently
+## Agreement with the article
 
-| Topic | Manuscript wording | What the code does, here and in the original |
+The article and its supplement describe what the code does, here and in the
+original:
+
+| Topic | The article and the code |
+|---|---|
+| Stability | the minimum of forward age and persistence; an exact 0 is a missing value |
+| Passes | three stability passes, then one pass on the number of tip-to-tip shortest paths through an edge |
+| WMAE pairs | 1000 probes per frame; pairs with a rejected probe or without a path are left out |
+| WMAE distances | pairs with a reference distance of at most 50 px, in 50 equal-width bins |
+| WMAE weights | each pair weighs `1/n_bin`: every occupied bin counts the same |
+| Values | 4.62 px for Branch.Cut with the released AGE model and 11.44 px for TREES |
+
+One detail differs. The supplement puts the pairs at the largest distance in
+the last bin, while the code gives them weight 0 (the second behavior above).
+On the benchmark this concerns 13 pairs in each set and changes each value by
+less than 0.001 px:
+
+| Set | Code | Largest distance inside the last bin |
 |---|---|---|
-| Stability | the average of forward age and persistence | the **minimum** |
-| Passes | cut until the graph is acyclic | three stability passes, then one tip-to-tip pass; the first three can leave flat cycles |
-| WMAE weights | inverse-frequency weights applied to the per-distance means | each pair weighs `1/n_bin`: equal weight per distance bin |
-| WMAE pairs | all pairs of skeleton pixels | 1000 probes per frame; rejected and disconnected pairs left out |
-| WMAE distances | integer distances up to 50 px | 50 equal-width bins; the original script has no cutoff, and the 50 px cutoff is an option added here |
+| Branch.Cut, released AGE model | 4.620239 | 4.620173 |
+| Branch.Cut, structures of 2024 | 3.980615 | 3.981608 |
+| TREES | 11.437681 | 11.438031 |
+
+Earlier drafts of the article described the stability as an average and the
+weights as inverse-frequency weights applied to the per-distance means. The
+option `--weighting inverse_frequency` computes that earlier formula.
 
 ---
 
