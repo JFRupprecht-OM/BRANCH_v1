@@ -527,20 +527,22 @@ from branch.cut import cut_movie
 The active tutorial notebooks are:
 
 1. [SEG minimal workflows](notebooks/01_segmentation_minimal_workflows.ipynb)
-2. [BUD minimal workflows](notebooks/01_bud_minimal_workflows.ipynb)
-3. [AGE minimal workflows](notebooks/01_age_minimal_workflows.ipynb)
-4. [SEG code architecture](notebooks/02_segmentation_code_architecture.ipynb)
-5. [BUD code architecture](notebooks/02_bud_code_architecture.ipynb)
-6. [AGE code architecture](notebooks/02_age_code_architecture.ipynb)
+2. [TRACK minimal workflows](notebooks/01_track_minimal_workflows.ipynb)
+3. [BUD minimal workflows](notebooks/01_bud_minimal_workflows.ipynb)
+4. [AGE minimal workflows](notebooks/01_age_minimal_workflows.ipynb)
+5. [SEG code architecture](notebooks/02_segmentation_code_architecture.ipynb)
+6. [BUD code architecture](notebooks/02_bud_code_architecture.ipynb)
+7. [AGE code architecture](notebooks/02_age_code_architecture.ipynb)
 
-All six run on the `Python 3 (BRANCH)` kernel and use the installed data and
-models.
+All seven run on the `Python 3 (BRANCH)` kernel and use the installed data
+and models. The *kernel* of a notebook is the Python that runs its code:
+here, the Python of the `branch` environment. The last line of the command
+block of [Install](#install) tells Jupyter where to find it, under that name.
 
 The *minimal workflows* notebooks are the beginner path: they inspect the
-data, run a model and evaluate its output, one cell at a time. The *code
+data, run the module and evaluate its output, one cell at a time. The *code
 architecture* notebooks explain how the code of a module is organised and
-where it can be extended. The block of [Install](#install) registers the
-kernel.
+where it can be extended.
 
 ## Zenodo record
 
@@ -566,7 +568,6 @@ record, DOI [10.5281/zenodo.23762033](https://doi.org/10.5281/zenodo.23762033).
 Run validation from the repository root in the activated `branch` environment:
 
 ```powershell
-python -m unittest tests.shared.test_environment -v
 python -m unittest discover -s tests -v
 ```
 
