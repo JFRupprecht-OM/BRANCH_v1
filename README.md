@@ -45,7 +45,6 @@ under [API](#api).
   - [First run in napari](#first-run-in-napari)
   - [CLI](#cli)
   - [Your own movie](#your-own-movie)
-  - [Python](#python)
   - [Tutorials](#tutorials)
 - [More information on the BRANCH data workflow](#more-information-on-the-branch-data-workflow)
 - [Zenodo record](#zenodo-record)
@@ -470,19 +469,6 @@ BRANCH was developed for Drosophila dendritic-arbor data. The guide of each
 module says what its model was validated on, and its known limits: read it
 before measuring anything on another kind of image.
 
-### Python
-
-Import public functions from each package facade rather than internal modules or
-CLI `main()` functions:
-
-```python
-from branch.seg import load_seg_artifact
-from branch.track import track_sequence
-from branch.bud import load_historical_bud_artifact
-from branch.age import load_age_artifact
-from branch.cut import cut_movie
-```
-
 ### Tutorials
 
 The active tutorial notebooks are:
@@ -604,9 +590,10 @@ once the preprint is posted.
 
 ## API
 
-The public API is the five package facades shown under [Python](#python). The
-package guides are authoritative for module-specific inputs, schemas, metrics,
-and APIs:
+To use BRANCH from your own Python code, import from the module itself, for
+example `from branch.seg import load_seg_artifact`. The guide of each module
+lists its functions, and is the reference for its inputs, file formats and
+metrics:
 
 - [Project environment](docs/BRANCH_ENVIRONMENT.md)
 - [Reference: dependencies, PyTorch builds, paths, model cache, napari widgets](docs/BRANCH_REFERENCE.md)
