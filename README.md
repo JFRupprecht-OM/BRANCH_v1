@@ -1,8 +1,6 @@
-<h1 align="center"><img src="BRANCH_logo_081226_v23.svg" alt="BRANCH" width="600"></h1>
+<p align="center"><img src="BRANCH_logo_081226_v23.svg" alt="BRANCH" width="67.4%"></p>
 
-*Branch Reconstruction, Association, Nascence, Chronology and Hierarchy — an analysis pipeline for 2D time-lapse images of branching networks*
-
-![BRANCH.TOT in napari: the overall-dynamics dock on a time-lapse movie of a Drosophila dendritic arbor](BRANCH_Tot_quickintro.gif)
+<p align="center"><img src="BRANCH_Tot_quickintro.gif" alt="BRANCH.TOT in napari: the overall-dynamics dock on a time-lapse movie of a Drosophila dendritic arbor" width="100%"></p>
 
 [![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg?style=flat-square)](https://github.com/RichardLitt/standard-readme)
 [![Python 3.10](https://img.shields.io/badge/Python-3.10-3776ab?style=flat-square&logo=python&logoColor=white)](https://docs.python.org/3.10/)
@@ -12,9 +10,9 @@
 [![Conda environment](https://img.shields.io/badge/Conda-environment-44a833?style=flat-square&logo=anaconda&logoColor=white)](https://docs.conda.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
-Segment, track, detect new branches, estimate local age and open loops in 2D time-lapse images of branching networks.
-
-**BRANCH** is a method for analysing 2D time-lapse images of branching
+**BRANCH** (Branch Reconstruction, Association, Nascence, Chronology and
+Hierarchy) is an analysis pipeline that segments, tracks, detects new branches,
+estimates local age and opens loops in 2D time-lapse images of branching
 networks. It was developed for Drosophila dendritic-arbor data, and it answers
 five questions about a movie of such a network, each with its own module:
 where the network is (SEG), how each branch tip moves (TRACK), where a new
