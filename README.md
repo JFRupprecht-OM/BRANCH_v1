@@ -38,9 +38,9 @@ under [API](#api).
 
 - [Background](#background)
 - [Install](#install)
+  - [Verify the installation](#verify-the-installation)
   - [Updating an existing installation](#updating-an-existing-installation)
   - [Dependencies](#dependencies)
-  - [PyTorch build and graphics card](#pytorch-build-and-graphics-card)
 - [Usage](#usage)
   - [Get the pretrained models](#get-the-pretrained-models)
   - [Get an example movie](#get-an-example-movie)
@@ -93,146 +93,98 @@ A few words used in this page:
   column. BRANCH reads `TYX` movies.
 - **Label stack**: a movie whose pixel values are names and not intensities,
   for example `1` on the skeleton and `2` on the soma.
-- **Checkout**: the folder `BRANCH\BRANCH_v1` that step 2 of
-  [Install](#install) downloads. Its folder `data` is where BRANCH looks for
-  data and models and writes its results, unless you choose another place.
+- **Checkout**: the folder `BRANCH\BRANCH_v1` that [Install](#install)
+  downloads. Its folder `data` is where BRANCH looks for data and models and
+  writes its results, unless you choose another place.
 
 ## Install
 
-This section installs BRANCH and its napari plugin on a computer that has
-neither. It was written and tested on Windows 11 with Anaconda, on Python 3.10
-(the environment pins it; the reference environment runs 3.10.20).
+You need [Git](https://git-scm.com/downloads), a
+[Conda installation](https://docs.conda.io/projects/conda/en/stable/user-guide/install/index.html)
+(Anaconda, Miniconda or [Miniforge](https://github.com/conda-forge/miniforge))
+and about 6 GB of free disk space. If the `branch` environment already exists,
+see [Updating an existing installation](#updating-an-existing-installation).
 
-It requires:
+<a id="pytorch-build-and-graphics-card"></a>An NVIDIA graphics card is
+strongly recommended for SEG, BUD and AGE; `nvidia-smi` names yours and its
+driver version. The block below installs the reference PyTorch build, for
+cards up to the RTX 40 series (validated on a Quadro RTX 5000 only). Change
+its fifth line in three cases:
 
-- [Git](https://git-scm.com/downloads), to download the code;
-- a [Conda installation](https://docs.conda.io/projects/conda/en/stable/user-guide/install/index.html),
-  to create the Python environment: Anaconda, Miniconda or
-  [Miniforge](https://github.com/conda-forge/miniforge);
-- about 6 GB of free disk space for the environment (2.4 GB without a
-  graphics-card build of PyTorch, 4 to 6 GB with one).
+- **RTX 50-series and other Blackwell cards**, which the reference build
+  cannot drive: use the Blackwell replacement below. It needs an NVIDIA
+  driver of the 580 series or later.
+- **No NVIDIA card**: leave the line out; BRANCH computes on the processor.
+- **Linux, card up to the RTX 40 series**: leave the line out (untested).
+  `environment.yml` already installs a CUDA 12.4 build of PyTorch 2.5.1
+  there, not compared with the reference, and `--no-deps` would skip the CUDA
+  libraries of the reference build.
 
-You may also want:
-
-- an NVIDIA graphics card. BRANCH runs without one, on the processor, but
-  full-size SEG, BUD and AGE movies are best run on a graphics card;
-- the pretrained models (2.4 GB) and the datasets of the
-  [Zenodo record](#zenodo-record) (about 49 GB in all). Neither is needed to
-  install BRANCH or to open the plugin; the models are needed to run SEG, BUD
-  and AGE.
-
-> **New to Conda or to the command line?** A Conda *environment* is a folder
-> that holds the Python and the packages of one project, apart from the rest of
-> the computer. [`docs/BRANCH_ENVIRONMENT.md`](docs/BRANCH_ENVIRONMENT.md) goes
-> through the same installation more slowly, with what each command should
-> print and what to do when it does not.
-
-**Step 1. Open a terminal in which Conda works.** On Windows, open **Anaconda
-PowerShell Prompt** from the Start menu; it comes with Anaconda and Miniconda.
-Any other terminal in which the `conda` command works will do for this
-installation. Check that Conda answers:
-
-```powershell
-conda --version
-```
-
-It prints a version number, for example `conda 4.12.0`.
-
-**Step 2. Download the code.**
+Paste the block into **Anaconda PowerShell Prompt** on Windows 11, where
+these commands were tested, or into a Linux terminal in which Conda works. A
+failed line does not stop the next ones, and the two `python` lines change
+whichever Python is active: when in doubt, paste the first four lines, check
+that the prompt starts with `(branch)`, then paste the last two.
 
 ```powershell
 git clone --recurse-submodules https://github.com/JFRupprecht-OM/BRANCH.git
 cd BRANCH/BRANCH_v1
-```
-
-This creates a folder `BRANCH` inside the current folder. The code is in
-`BRANCH/BRANCH_v1`, and every command below is typed from there.
-
-**Step 3. Create the environment.**
-
-```powershell
 conda env create --file environment.yml
-```
-
-This creates a Conda environment named `branch` and installs in it Python 3.10,
-BRANCH, and everything BRANCH uses, napari included: 2.4 GB in all. It took
-about twelve minutes on the reference computer. Conda ends by printing how to
-activate the environment. If it answers instead that `branch` already exists, see
-[Updating an existing installation](#updating-an-existing-installation).
-
-**Step 4. Activate the environment.**
-
-```powershell
 conda activate branch
-```
-
-The prompt now starts with `(branch)`. BRANCH exists only inside this
-environment: type this command again in every new terminal before using BRANCH.
-
-**Step 5. With an NVIDIA graphics card, install the PyTorch build for it.**
-Skip this step on a computer without one. PyTorch is the library that runs the
-neural networks of SEG, BUD and AGE, and it comes in one build per generation
-of graphics cards. The command `nvidia-smi` prints the name of the card and the
-version of its driver. Each build is a download of 2 to 2.5 GB.
-
-For a card up to the RTX 40 series, install the reference build:
-
-```powershell
 python -m pip install --force-reinstall --no-deps torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
+python -m ipykernel install --user --name branch --display-name "Python 3 (BRANCH)"
 ```
 
-For an RTX 50-series or other Blackwell card, which the reference build cannot
-drive, install this build instead:
+**Blackwell replacement.** Type it in place of the fifth line, as written:
+without `--no-deps`, so that its dependencies follow its version.
 
 ```powershell
 python -m pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
 ```
 
-[PyTorch build and graphics card](#pytorch-build-and-graphics-card) says how
-the two builds differ and how closely their results agree.
+The block creates the Conda environment `branch` (Python 3.10, BRANCH,
+napari) and registers the Jupyter kernel of the [Tutorials](#tutorials):
+about twelve minutes on the reference computer, then a PyTorch download of 2
+to 2.5 GB. In every new terminal, type `conda activate branch` first;
+[Usage](#usage) then gets the models and data.
 
-**Step 6. Check that it worked.**
+Every packaged result was produced with the reference build. On the Quadro
+RTX 5000 and on an RTX PRO 6000 Blackwell, the Blackwell build gave identical
+segmentation masks, skeletons and TRACK tables, and SEG, BUD and AGE outputs
+close to the reference ones but not bitwise equal. The comparison on the
+Blackwell card set `NVIDIA_TF32_OVERRIDE` to `0`, which disables a
+reduced-precision mode that PyTorch uses by default from the RTX 30 series
+on; with the mode on, nothing was measured. The
+[reference](docs/BRANCH_REFERENCE.md#pytorch-build-and-graphics-card) gives
+the numbers, their conditions and what to do with any other card.
+
+### Verify the installation
+
+No models or data are needed. Type these lines with the `branch` environment
+active:
 
 ```powershell
-python -c "import branch; print(branch.__version__)"
+python -c "import branch, torch, torchvision; print(branch.__version__); print(torch.__version__, torchvision.__version__); print(torch.cuda.is_available())"
+python -c "import torch; print((torch.zeros(1, device='cuda') + 1).item()) if torch.cuda.is_available() else print('CUDA check skipped')"
 napari
 ```
 
-The first command prints `1.0.0`. The second opens a napari window, whose
-`Plugins` menu lists the four BRANCH entries described under
-[First run in napari](#first-run-in-napari). Close the window to return to the
-terminal.
-
-With a graphics card, also check that PyTorch can compute on it:
-
-```powershell
-python -c "import torch, torchvision; print(torch.__version__, torchvision.__version__); print(torch.cuda.is_available())"
-python -c "import torch; print((torch.zeros(1, device='cuda') + 1).item())"
-```
-
-The first line prints the versions and whether PyTorch sees a CUDA card;
-`False` means that BRANCH will compute on the processor. `True` does not prove
-that the installed build can drive the card, so run the second line when the
-first prints `True`: it does one computation on the card and prints `1.0`. A
-CUDA error at this point means that the installed build does not support the
-card.
-
-**Step 7. For the tutorials only, register the Jupyter kernel.**
-
-```powershell
-python -m ipykernel install --user --name branch --display-name "Python 3 (BRANCH)"
-```
-
-The notebooks listed under [Tutorials](#tutorials) run on this kernel.
-
-**Next steps.** BRANCH is now installed, without models or data.
-[Usage](#usage) gets them from the Zenodo record, then runs BRANCH on an
-example movie, in napari and from the command line.
+The first line prints `1.0.0`, the PyTorch and torchvision versions (ending
+in `+cu121` for the reference build, `+cu130` for the Blackwell one), then
+whether PyTorch sees a card. `True` does not prove that the build can drive
+it, so the second line computes on the card and prints `1.0`. Without a card,
+expect `False` and `CUDA check skipped`. With a card, those two answers or a
+CUDA error mean a wrong build or driver: see the
+[reference](docs/BRANCH_REFERENCE.md#pytorch-build-and-graphics-card).
+`napari` opens a window whose `Plugins` menu lists the
+[four BRANCH entries](#first-run-in-napari); close it to return to the
+terminal. Other failures:
+[troubleshooting](docs/BRANCH_ENVIRONMENT.md#troubleshooting).
 
 ### Updating an existing installation
 
 After a change of `environment.yml` or `pyproject.toml`, for example after
-`git pull`, update the environment in place:
+`git pull`, type from `BRANCH/BRANCH_v1`:
 
 ```powershell
 conda env update --name branch --file environment.yml --prune
@@ -240,7 +192,13 @@ conda activate branch
 python -m ipykernel install --user --name branch --display-name "Python 3 (BRANCH)"
 ```
 
-The installation-contract test confirms the environment; it ends with `OK`:
+`environment.yml` pins `torch==2.5.1` and `torchvision==0.20.1`, so the update
+replaces the Blackwell build: type the Blackwell line again. Then
+[verify the installation](#verify-the-installation); if it no longer reports
+your build, type your PyTorch line again.
+
+The installation-contract test checks the other pinned libraries, not the
+PyTorch build; it ends with `OK`:
 
 ```powershell
 python -m unittest tests.shared.test_environment -v
@@ -248,33 +206,12 @@ python -m unittest tests.shared.test_environment -v
 
 ### Dependencies
 
-Nothing is installed by hand except the PyTorch build of step 5:
+Nothing is installed by hand except the PyTorch line of [Install](#install):
 `environment.yml` installs everything else into the one environment `branch`.
 The array, image and graph libraries are pinned to the exact versions the
 packaged results were validated with, so change the environment only through
 `environment.yml`. The [reference](docs/BRANCH_REFERENCE.md#dependencies)
 lists each pin and its reason.
-
-### PyTorch build and graphics card
-
-`environment.yml` installs PyTorch 2.5.1 from PyPI, which on Windows is a CPU
-build: BRANCH then computes on the processor. Step 5 installs over it the
-build for your graphics card:
-
-| NVIDIA graphics card | Command of step 5 | Build |
-| --- | --- | --- |
-| Up to the RTX 40 series (validated on the Quadro RTX 5000 only) | the first | `torch 2.5.1+cu121`, `torchvision 0.20.1+cu121`: the reference build |
-| RTX 50 series and other Blackwell cards | the second, in place of the first | `torch 2.14.1+cu130`, `torchvision 0.29.1+cu130`: the newer build |
-
-Every packaged result was produced with the reference build, on a Quadro RTX
-5000. The newer build was compared with it on two cards: its outputs are close
-to the reference ones but not bitwise equal, and segmentation masks, skeletons
-and TRACK tables are identical. On the Blackwell card the comparison was run
-with the environment variable `NVIDIA_TF32_OVERRIDE` set to `0`. Step 6 checks
-that the installed build can compute on your card. The
-[reference](docs/BRANCH_REFERENCE.md#pytorch-build-and-graphics-card) gives
-the numbers and their conditions, what that variable does, and what to do with
-any other card.
 
 ## Usage
 
@@ -283,7 +220,8 @@ pretrained models and an example movie, runs BRANCH on that movie in napari and
 from the command line, and then says what changes for your own movie.
 
 Type every command in a terminal in which the `branch` environment is active
-(step 4 of [Install](#install)), from the folder `BRANCH\BRANCH_v1`.
+(`conda activate branch`, see [Install](#install)), from the folder
+`BRANCH\BRANCH_v1`.
 
 ### Get the pretrained models
 
@@ -438,7 +376,7 @@ needs and where it saves.
 Each module has its own command, `python -m branch.<module>`; followed by
 `--help`, it lists what the module can do. The examples below run on the
 example movies. They use the processor (`--device cpu`); on a computer with
-the graphics-card build of step 5 of [Install](#install), write
+a graphics-card build of PyTorch (see [Install](#install)), write
 `--device cuda` instead. In every example, `--dataset` names the example data
 in which the file is looked up, and `--output-dir` or `--output` names the
 folder that receives the results. Use a new output directory for each run.
@@ -601,7 +539,8 @@ models.
 The *minimal workflows* notebooks are the beginner path: they inspect the
 data, run a model and evaluate its output, one cell at a time. The *code
 architecture* notebooks explain how the code of a module is organised and
-where it can be extended. Step 7 of [Install](#install) registers the kernel.
+where it can be extended. The block of [Install](#install) registers the
+kernel.
 
 ## Zenodo record
 
