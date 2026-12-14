@@ -11,6 +11,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 NOTEBOOKS = (
     "01_segmentation_minimal_workflows.ipynb",
     "02_segmentation_code_architecture.ipynb",
+    "01_track_minimal_workflows.ipynb",
     "01_bud_minimal_workflows.ipynb",
     "02_bud_code_architecture.ipynb",
     "01_age_minimal_workflows.ipynb",

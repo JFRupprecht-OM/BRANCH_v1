@@ -33,6 +33,20 @@ imports `branch.seg`, `branch.bud` or `branch.age`, and a boundary test enforces
 
 ---
 
+## Tutorial
+
+[`notebooks/01_track_minimal_workflows.ipynb`](../../../notebooks/01_track_minimal_workflows.ipynb)
+is the practical entry point. It shows what Track reads, runs its two stages (branch
+bases, then tips) on the skeleton of an 11-frame example recording, and runs the whole
+module in one command. Its last sections redraw Figure 2 of the BRANCH article: the two
+cases of panel (b) on a recording, and the benchmark of panel (c) on ten simulated
+sequences. The notebook names the data each section needs and skips a section whose
+data are absent. It is stored without cell outputs, uses the `Python 3 (BRANCH)`
+kernel, and writes only beneath `data/outputs/track/tutorials/`;
+`tests/track/test_tutorials.py` holds those contracts.
+
+---
+
 ## File map
 
 | File | Owns |
@@ -509,7 +523,7 @@ in benchmark code.
 ## Tests and validation
 
 ```powershell
-python -m unittest discover -s tests/track                # 476 tests, 2 skipped
+python -m unittest discover -s tests/track                # 489 tests, 2 skipped
 python -m unittest tests.track.test_regression_synthetic  # never skips, needs no data/
 $env:BRANCH_TRACK_RUN_CORPUS = "1"                        # all 26 movies, ~6 min
 python -m unittest tests.track.test_regression_corpus
