@@ -75,9 +75,10 @@ python -c "import branch, torch; print(branch.__file__); print(torch.__version__
 
 CUDA may be `False` on a CPU-only machine; lightweight BUD and SEG workflows
 still support CPU execution. `True` does not prove that the installed PyTorch
-build can drive the card: the README section "PyTorch build and graphics card"
-gives a check that computes on the card, and the build to install for RTX
-50-series and other Blackwell cards.
+build can drive the card: the README gives a check that computes on the card
+under [Verify the installation](../README.md#verify-the-installation), and
+the build to install for RTX 50-series and other Blackwell cards under
+[Install](../README.md#install).
 
 ### 4b. What `environment.yml` installs
 

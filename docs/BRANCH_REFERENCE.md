@@ -67,8 +67,8 @@ build. The CUDA build to install over it depends on the graphics card:
 
 | NVIDIA graphics card | Build to install | How |
 | --- | --- | --- |
-| CUDA compute capability 5.0 to 9.0, that is up to the RTX 40 series; validated on the Quadro RTX 5000 of the reference environment only | `torch 2.5.1+cu121`, `torchvision 0.20.1+cu121`: the reference build | the first command of step 5 of [Install](../README.md#install) |
-| RTX 50 series and other Blackwell cards (compute capability 12.0) | `torch 2.14.1+cu130`, `torchvision 0.29.1+cu130`: the newer build | the second command of step 5, in place of the first |
+| CUDA compute capability 5.0 to 9.0, that is up to the RTX 40 series; validated on the Quadro RTX 5000 of the reference environment only | `torch 2.5.1+cu121`, `torchvision 0.20.1+cu121`: the reference build | the fifth line of the command block of [Install](../README.md#install) (Windows; for Linux, see the cases listed above that block) |
+| RTX 50 series and other Blackwell cards (compute capability 12.0) | `torch 2.14.1+cu130`, `torchvision 0.29.1+cu130`: the newer build | the Blackwell replacement given under that block, in place of its fifth line |
 
 **The reference build.** Every packaged result was produced with it, with CUDA
 on a Quadro RTX 5000, and AGE's bitwise validation covers that build on that
@@ -109,8 +109,9 @@ such mode.
 
 For any other case, pick a build with the official
 [PyTorch Start Locally selector](https://pytorch.org/get-started/locally/);
-no other build has been compared with the reference on Windows. Step 6 of
-[Install](../README.md#install) checks that the installed build can compute on the card.
+no other build has been compared with the reference on Windows.
+[Verify the installation](../README.md#verify-the-installation) checks that
+the installed build can compute on the card.
 
 ## Data, pretrained models, and outputs
 
