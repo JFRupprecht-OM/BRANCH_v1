@@ -47,7 +47,6 @@ under [API](#api).
   - [Your own movie](#your-own-movie)
   - [Tutorials](#tutorials)
 - [More information on the BRANCH data workflow](#more-information-on-the-branch-data-workflow)
-- [Zenodo record](#zenodo-record)
 - [Repository map](#repository-map)
 - [Testing and reproducibility](#testing-and-reproducibility)
 - [Citation](#citation)
@@ -530,12 +529,6 @@ A few words used in this page:
   downloads. Its folder `data` is where BRANCH looks for data and models and
   writes its results, unless you choose another place.
 
-## Zenodo record
-
-The four models, the retraining data, the TRACK and CUT benchmarks, the real
-AGE validation set and the supplementary movies are archived in one Zenodo
-record, DOI [10.5281/zenodo.23762033](https://doi.org/10.5281/zenodo.23762033).
-
 ## Repository map
 
 | Directory | Role |
@@ -586,6 +579,11 @@ Please cite the BRANCH bioRxiv preprint:
   note = {Version 1, posted 13 December 2026}
 }
 ```
+
+<a id="zenodo-record"></a>The four models, the retraining data, the TRACK and
+CUT benchmarks, the real AGE validation set and the supplementary movies are
+archived in one Zenodo record, DOI
+[10.5281/zenodo.23762033](https://doi.org/10.5281/zenodo.23762033).
 
 ## API
 
