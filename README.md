@@ -17,8 +17,9 @@ networks. It was developed for Drosophila dendritic-arbor data, and it answers
 five questions about a movie of such a network, each with its own module:
 where the network is (SEG), how each branch tip moves (TRACK), where a new
 branch appears (BUD), how old each piece of branch is (AGE), and where the
-loops of the skeleton must be opened (CUT). [Background](#background) says
-what each module reads and writes.
+loops of the skeleton must be opened (CUT).
+[More information on the BRANCH data workflow](#more-information-on-the-branch-data-workflow) says what each
+module reads and writes.
 
 The repository packages BRANCH version `1.0.0`: the five scientific modules
 SEG, TRACK, BUD, AGE and CUT, and a napari plugin that runs the first four.
@@ -34,7 +35,6 @@ under [API](#api).
 
 ## Table of Contents
 
-- [Background](#background)
 - [Install](#install)
   - [Verify the installation](#verify-the-installation)
   - [Updating an existing installation](#updating-an-existing-installation)
@@ -47,6 +47,7 @@ under [API](#api).
   - [Your own movie](#your-own-movie)
   - [Python](#python)
   - [Tutorials](#tutorials)
+- [More information on the BRANCH data workflow](#more-information-on-the-branch-data-workflow)
 - [Zenodo record](#zenodo-record)
 - [Repository map](#repository-map)
 - [Testing and reproducibility](#testing-and-reproducibility)
@@ -55,45 +56,6 @@ under [API](#api).
 - [Maintainers](#maintainers)
 - [Contributing](#contributing)
 - [License](#license)
-
-## Background
-
-BRANCH reads a **movie**: a 2D time-lapse recording stored as a grayscale TIFF
-file, with one image, or **frame**, per time point. The movies it was developed
-on show the membrane of a Drosophila dendritic arbor, the branched tree that a
-neuron extends from its cell body, the **soma**.
-
-Each module answers one question about the movie:
-
-| Module | Question | Reads | Writes | Pretrained model |
-| --- | --- | --- | --- | --- |
-| SEG | Where is the arbor in each frame? | the movie | a probability map, the binary mask obtained by thresholding it, and the **skeleton**: the mask thinned to lines one pixel wide | `seg-default`, and `seg-soma-default` for the soma |
-| TRACK | Which branch **tip** is which from one frame to the next, and how does the length of each branch change? | a skeleton in which the soma is marked | the trajectory of every tip and of every branch base, and the length of each branch over time | none |
-| BUD | Where and when does a new branch appear? | the movie, two consecutive frames at a time | a probability map of new branches | `bud-default` |
-| AGE | How long has each piece of branch been there? | the movie, 64 consecutive frames at a time | a map of the local age, in frames | `age-default` |
-| CUT | A skeleton can close into loops, for instance where two branches touch. Where should each loop be opened? | a skeleton in which the soma is marked, and two maps written by AGE | the skeleton with its loops opened | none |
-
-The modules are separate, and only some of them depend on another:
-
-- **TRACK and CUT read a skeleton**, so SEG comes before them.
-- **BUD and AGE read the movie itself** and need no other module.
-- **CUT also needs AGE**: it opens each loop at its least stable point, which
-  it reads from the two maps written by `python -m branch.age raw-maps`.
-
-SEG, BUD and AGE each run a neural network, and need its **pretrained model**,
-named in the last column: a file downloaded once, under
-[Get the pretrained models](#get-the-pretrained-models). TRACK and CUT are
-algorithms and need none.
-
-A few words used in this page:
-
-- **`TYX`**: the order of the axes in a movie file: time, then row, then
-  column. BRANCH reads `TYX` movies.
-- **Label stack**: a movie whose pixel values are names and not intensities,
-  for example `1` on the skeleton and `2` on the soma.
-- **Checkout**: the folder `BRANCH\BRANCH_v1` that [Install](#install)
-  downloads. Its folder `data` is where BRANCH looks for data and models and
-  writes its results, unless you choose another place.
 
 ## Install
 
@@ -140,7 +102,8 @@ without `--no-deps`, so that its dependencies follow its version.
 python -m pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
 ```
 
-The block creates the Conda environment `branch` (Python 3.10, BRANCH,
+The block downloads the code into the folder `BRANCH\BRANCH_v1`, the
+**checkout**, creates the Conda environment `branch` (Python 3.10, BRANCH,
 napari) and registers the Jupyter kernel of the [Tutorials](#tutorials):
 about twelve minutes on the reference computer, then a PyTorch download of 2
 to 2.5 GB. In every new terminal, type `conda activate branch` first;
@@ -541,6 +504,45 @@ The *minimal workflows* notebooks are the beginner path: they inspect the
 data, run the module and evaluate its output, one cell at a time. The *code
 architecture* notebooks explain how the code of a module is organised and
 where it can be extended.
+
+## More information on the BRANCH data workflow
+
+BRANCH reads a **movie**: a 2D time-lapse recording stored as a grayscale TIFF
+file, with one image, or **frame**, per time point. The movies it was developed
+on show the membrane of a Drosophila dendritic arbor, the branched tree that a
+neuron extends from its cell body, the **soma**.
+
+Each module answers one question about the movie:
+
+| Module | Question | Reads | Writes | Pretrained model |
+| --- | --- | --- | --- | --- |
+| SEG | Where is the arbor in each frame? | the movie | a probability map, the binary mask obtained by thresholding it, and the **skeleton**: the mask thinned to lines one pixel wide | `seg-default`, and `seg-soma-default` for the soma |
+| TRACK | Which branch **tip** is which from one frame to the next, and how does the length of each branch change? | a skeleton in which the soma is marked | the trajectory of every tip and of every branch base, and the length of each branch over time | none |
+| BUD | Where and when does a new branch appear? | the movie, two consecutive frames at a time | a probability map of new branches | `bud-default` |
+| AGE | How long has each piece of branch been there? | the movie, 64 consecutive frames at a time | a map of the local age, in frames | `age-default` |
+| CUT | A skeleton can close into loops, for instance where two branches touch. Where should each loop be opened? | a skeleton in which the soma is marked, and two maps written by AGE | the skeleton with its loops opened | none |
+
+The modules are separate, and only some of them depend on another:
+
+- **TRACK and CUT read a skeleton**, so SEG comes before them.
+- **BUD and AGE read the movie itself** and need no other module.
+- **CUT also needs AGE**: it opens each loop at its least stable point, which
+  it reads from the two maps written by `python -m branch.age raw-maps`.
+
+SEG, BUD and AGE each run a neural network, and need its **pretrained model**,
+named in the last column: a file downloaded once, under
+[Get the pretrained models](#get-the-pretrained-models). TRACK and CUT are
+algorithms and need none.
+
+A few words used in this page:
+
+- **`TYX`**: the order of the axes in a movie file: time, then row, then
+  column. BRANCH reads `TYX` movies.
+- **Label stack**: a movie whose pixel values are names and not intensities,
+  for example `1` on the skeleton and `2` on the soma.
+- **Checkout**: the folder `BRANCH\BRANCH_v1` that [Install](#install)
+  downloads. Its folder `data` is where BRANCH looks for data and models and
+  writes its results, unless you choose another place.
 
 ## Zenodo record
 
