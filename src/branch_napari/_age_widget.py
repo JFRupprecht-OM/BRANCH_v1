@@ -246,6 +246,7 @@ class AgeInferenceWidget(_qt.QWidget):
         self._device.resolved.connect(self._on_device_resolved)
         self._device.cpu_retry_requested.connect(self._on_cpu_retry)
         layout.addWidget(self._device.alert)
+        layout.addWidget(self._device.copy_line_button)
 
         self._controls = _qt.RunControls()
         self._controls.run_requested.connect(self._on_run)

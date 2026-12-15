@@ -74,6 +74,30 @@ class ProbeTests(unittest.TestCase):
         self.assertFalse(probe.available or probe.usable)
         self.assertIn("no NVIDIA card", probe.reason)
 
+    def test_a_processor_only_build_asks_the_driver_whether_a_card_is_there(self) -> None:
+        """PyPI's Windows build of PyTorch computes on the processor only and sees no card that is there."""
+        torch = _torch(available=False)
+        torch.version = SimpleNamespace(cuda=None)
+        with patch.object(_device, "card_seen_by_driver", return_value="Quadro RTX 5000") as asked:
+            probe = probe_cuda(torch)
+        asked.assert_called_once()
+        self.assertFalse(probe.available or probe.usable)
+        self.assertEqual(probe.card_seen, "Quadro RTX 5000")
+        # A build for a card that sees none (no card, or a hidden one) does not ask.
+        torch.version = SimpleNamespace(cuda="13.0")
+        with patch.object(_device, "card_seen_by_driver") as asked:
+            self.assertEqual(probe_cuda(torch).card_seen, "")
+        asked.assert_not_called()
+
+    def test_the_driver_query_never_raises_and_answers_empty_without_a_driver(self) -> None:
+        with patch("subprocess.run", side_effect=FileNotFoundError("nvidia-smi")):
+            self.assertEqual(_device.card_seen_by_driver(), "")
+        answer = SimpleNamespace(returncode=0, stdout="Quadro RTX 5000\nSecond card\n")
+        with patch("subprocess.run", return_value=answer):
+            self.assertEqual(_device.card_seen_by_driver(), "Quadro RTX 5000")
+        with patch("subprocess.run", return_value=SimpleNamespace(returncode=9, stdout="NVIDIA-SMI has failed")):
+            self.assertEqual(_device.card_seen_by_driver(), "")
+
     def test_a_card_the_build_cannot_drive_is_available_but_not_usable(self) -> None:
         """The Blackwell case with an old PyTorch: ``is_available()`` is true and the first operation fails."""
         error = RuntimeError("CUDA error: no kernel image is available for execution on the device\nmore lines")
@@ -124,6 +148,47 @@ class ChoiceTests(unittest.TestCase):
         choice = choose_device(AUTO, ABSENT, ("2.5.1", None))
         self.assertEqual((choice.device, choice.alert), (CPU, False))
 
+    def test_a_card_behind_a_processor_only_build_is_an_alert_with_the_way_out(self) -> None:
+        """What a Windows person gets from the plain pip line: the dock must say how to use the card."""
+        hidden = DeviceProbe(False, False, "this PyTorch sees no NVIDIA card", card_seen="Quadro RTX 5000")
+        processor_build = ("2.14.1+cpu", None)
+        with patch.object(_device, "install_hint", return_value="To use the card, type: THE LINE"):
+            choice = choose_device(AUTO, hidden, processor_build)
+            self.assertEqual((choice.device, choice.alert), (CPU, True))
+            self.assertIn("Quadro RTX 5000", choice.reason)
+            self.assertIn("processor only", choice.reason)
+            self.assertIn("THE LINE", choice.reason)
+            # Asked for the processor: nothing to warn about.
+            self.assertFalse(choose_device(CPU, hidden, processor_build).alert)
+        # No card reported by the driver: the plain sentence, no alert.
+        self.assertFalse(choose_device(AUTO, ABSENT, processor_build).alert)
+
+    def test_the_way_out_depends_on_how_branch_was_installed(self) -> None:
+        with patch("branch.locations.checkout_root", return_value=Path("some checkout")):
+            self.assertIn("README", _device.install_hint())
+            self.assertEqual(_device.install_command(), "", "a checkout follows its README, not a single line")
+        stand_in = SimpleNamespace(read_text=lambda name: "conda\n")
+        with patch("branch.locations.checkout_root", return_value=None), \
+                patch("importlib.metadata.distribution", return_value=stand_in):
+            self.assertIn("pytorch=*=cuda*", _device.install_hint())
+            self.assertEqual(_device.install_command(), "", "no pip line inside a Conda environment")
+        stand_in = SimpleNamespace(read_text=lambda name: "pip\n")
+        with patch("branch.locations.checkout_root", return_value=None), \
+                patch("importlib.metadata.distribution", return_value=stand_in):
+            hint = _device.install_hint()
+            self.assertEqual(_device.install_command(), _device.CARD_REPAIR_LINE)
+        self.assertIn(_device.CARD_REPAIR_LINE, hint)
+        self.assertIn("close napari", hint)
+
+    def test_the_lines_to_type_name_a_measured_build_and_one_index(self) -> None:
+        self.assertEqual(_device.CARD_INDEX, "https://download.pytorch.org/whl/cu130")
+        self.assertTrue(_device.CARD_INSTALL_LINE.endswith(f"--extra-index-url {_device.CARD_INDEX}"))
+        self.assertIn('"branch-method[napari]"', _device.CARD_INSTALL_LINE)
+        measured = {build.torch for build in MEASURED_BUILDS}
+        self.assertIn("2.14.1+cu130", measured)
+        self.assertIn('"torch==2.14.1+cu130"', _device.CARD_REPAIR_LINE)
+        self.assertIn('"torchvision==0.29.1+cu130"', _device.CARD_REPAIR_LINE)
+
     def test_a_forced_cpu_is_respected_on_a_machine_with_a_good_card(self) -> None:
         choice = choose_device(CPU, GOOD, MEASURED)
         self.assertEqual((choice.device, choice.alert, choice.reason), (CPU, False, "CPU, as chosen."))
@@ -157,6 +222,13 @@ class DiagnosticsTests(unittest.TestCase):
             self.assertIn(key, text)
         self.assertIn("BRANCH does not change them", text)
         self.assertNotIn(str(Path.home()), text)
+
+    def test_the_diagnostics_name_a_card_that_pytorch_cannot_see(self) -> None:
+        hidden = DeviceProbe(False, False, "this PyTorch sees no NVIDIA card", card_seen="Quadro RTX 5000")
+        with patch.object(_device, "_driver_version", return_value="581.95"):
+            text = diagnostics(None, hidden)
+        self.assertIn("GPU: none seen by PyTorch", text)
+        self.assertIn("Card reported by the driver: Quadro RTX 5000, driver 581.95", text)
 
     def test_a_home_path_inside_a_reason_is_redacted(self) -> None:
         probe = DeviceProbe(True, False, f"cannot load {Path.home() / 'env' / 'lib' / 'cudnn.dll'}")

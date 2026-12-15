@@ -132,6 +132,68 @@ class DeviceSelectorTests(_QtCase):
                 self.assertEqual(selector.note.text(), selector.alert.text())
                 self.assertEqual(selector.blocked_reason(), "", "the run goes ahead, on the CPU")
 
+    def test_a_processor_only_build_asks_the_driver_off_the_interface_thread(self) -> None:
+        """PyPI's Windows PyTorch: no GPU choice, but the check runs to learn whether a card is there."""
+        finish = self.unchecked_machine()
+        self.enter(patch.object(_device, "torch_build", return_value=("2.14.1+cpu", None)))
+        self.enter(patch.object(_device, "install_hint", return_value="To use the card, type: THE LINE"))
+        selector = self.selector(("cpu",))
+        self.assertEqual([selector.itemData(i) for i in range(selector.count())], [AUTO, CPU])
+        self.assertTrue(selector.pending(), "the driver is being asked")
+        loaded = []
+        selector.when_known(lambda: loaded.append(selector.load_device()))
+        self.assertEqual(loaded, [])
+        finish(DeviceProbe(False, False, "this PyTorch sees no NVIDIA card", card_seen="Quadro RTX 5000"))
+        self.assertEqual(loaded, [CPU])
+        self.assertEqual(selector.device(), CPU)
+        self.assertFalse(selector.alert.isHidden(), "the card is there and unused: say so")
+        self.assertIn("Quadro RTX 5000", selector.alert.text())
+        self.assertIn("THE LINE", selector.alert.text())
+        self.assertTrue(selector.alert.textInteractionFlags() & self.qt.Qt.TextSelectableByMouse,
+                        "the line can be selected and copied")
+        self.assertTrue(selector.copy_line_button.isHidden(), "the stand-in hint carries no single line")
+        self.assertEqual(selector.blocked_reason(), "", "the run goes ahead, on the processor")
+        selector.set_request(CPU)
+        self.assertTrue(selector.alert.isHidden(), "asked for the processor: nothing to say")
+
+    def test_the_line_to_type_can_be_copied_whole(self) -> None:
+        """A narrow dock cuts a long command on screen; the button copies it exactly."""
+        finish = self.unchecked_machine()
+        self.enter(patch.object(_device, "torch_build", return_value=("2.14.1+cpu", None)))
+        self.enter(patch.object(_device, "_installed_by", return_value="pip"))
+        selector = self.selector(("cpu",))
+        self.assertTrue(selector.copy_line_button.isHidden(), "nothing to copy while the card is checked")
+        finish(DeviceProbe(False, False, "this PyTorch sees no NVIDIA card", card_seen="Quadro RTX 5000"))
+        self.assertIn(_device.CARD_REPAIR_LINE, selector.alert.text())
+        self.assertFalse(selector.copy_line_button.isHidden())
+        self.assertTrue(selector.copy_line_button.toolTip())
+        selector.copy_line_button.click()
+        self.assertEqual(QApplication.clipboard().text(), _device.CARD_REPAIR_LINE)
+        self.assertEqual(selector.copy_line_button.text(), "Line copied")
+        selector.set_request(CPU)
+        self.assertTrue(selector.copy_line_button.isHidden())
+
+    def test_a_checkout_or_a_conda_install_gets_words_and_no_line_to_copy(self) -> None:
+        for how, expected in (("checkout", "README"), ("conda", "pytorch=*=cuda*")):
+            with self.subTest(how=how):
+                finish = self.unchecked_machine()
+                self.enter(patch.object(_device, "torch_build", return_value=("2.5.1+cpu", None)))
+                self.enter(patch.object(_device, "_installed_by", return_value=how))
+                selector = self.selector(("cpu",))
+                finish(DeviceProbe(False, False, "this PyTorch sees no NVIDIA card", card_seen="Quadro RTX 5000"))
+                self.assertFalse(selector.alert.isHidden())
+                self.assertIn(expected, selector.alert.text())
+                self.assertTrue(selector.copy_line_button.isHidden())
+                self._stack.close()
+
+    def test_a_processor_only_build_without_a_card_stays_silent(self) -> None:
+        finish = self.unchecked_machine()
+        self.enter(patch.object(_device, "torch_build", return_value=("2.14.1+cpu", None)))
+        selector = self.selector(("cpu",))
+        finish(DeviceProbe(False, False, "this PyTorch sees no NVIDIA card"))
+        self.assertTrue(selector.alert.isHidden())
+        self.assertEqual(selector.note.text(), "CPU: this PyTorch sees no NVIDIA card.")
+
     def test_a_forced_cpu_is_respected_on_a_machine_with_a_card(self) -> None:
         self.enter(machine())
         selector = self.selector()
@@ -352,6 +414,8 @@ class DockDeviceTests(_QtCase):
                     layout.indexOf(device.alert), layout.indexOf(widget._relation_alert) + 1,
                     "the device alert sits with the other alerts, above Run",
                 )
+                self.assertEqual(layout.indexOf(device.copy_line_button), layout.indexOf(device.alert) + 1)
+                self.assertTrue(device.copy_line_button.isHidden())
                 self.assertLess(layout.indexOf(device.alert), layout.indexOf(widget._controls))
                 self.assertTrue(device.alert.isHidden(), "no alert on a measured card that computes")
                 self.assertEqual(layout.indexOf(device.retry_button), layout.indexOf(widget._errors) + 1)

@@ -632,6 +632,15 @@ TRACK. **Copy diagnostics** puts versions, card, driver, the result of the
 check and the device used on the clipboard, with the home folder replaced by
 `~`; nothing is sent. No precision setting is changed by the plugin.
 
+One more case has its own sentence. The PyTorch that `pip` installs on Windows
+without the address of PyTorch's own site computes on the processor only and
+sees no card. The check then asks the NVIDIA driver (`nvidia-smi`) whether a
+card is there; when one is, the dock says so in orange and gives the way to
+use it, which depends on how BRANCH was installed: the line that installs the
+build for the card (`CARD_REPAIR_LINE` in `_device.py`), the README's Install
+section for a checkout, or the addition to the `conda create` line. The plugin
+installs nothing itself.
+
 ## BRANCH.TOT — Overall dynamics
 
 The fourth dock runs the pipeline on one movie and shows the result the way

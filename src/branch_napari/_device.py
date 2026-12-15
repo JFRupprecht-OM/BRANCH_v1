@@ -30,6 +30,20 @@ from typing import Any, Dict, Optional, Tuple
 AUTO, CPU, CUDA = "auto", "cpu", "cuda"
 CHOICES = (AUTO, CPU, CUDA)
 
+#: Where PyTorch publishes its builds for NVIDIA cards. On Windows the build of
+#: the package index computes on the processor only, and a package cannot point
+#: pip at another site: the person has to name it.
+CARD_INDEX = "https://download.pytorch.org/whl/cu130"
+#: The install line for a computer with an NVIDIA card, Windows or Linux
+#: (packaging/pypi/README.md gives it; a test keeps the two in step).
+CARD_INSTALL_LINE = f'python -m pip install "branch-method[napari]" --extra-index-url {CARD_INDEX}'
+#: The line that replaces a processor-only PyTorch in an environment where BRANCH
+#: is already installed. The build is named exactly: pip would otherwise find its
+#: requirement satisfied by the build that is there.
+CARD_REPAIR_LINE = (
+    f'python -m pip install "torch==2.14.1+cu130" "torchvision==0.29.1+cu130" --extra-index-url {CARD_INDEX}'
+)
+
 
 @dataclass(frozen=True)
 class MeasuredBuild:
@@ -63,6 +77,9 @@ class DeviceProbe:
     name: str = ""
     capability: Tuple[int, ...] = ()
     seconds: float = 0.0
+    #: An NVIDIA card that the driver reports while the installed PyTorch is a
+    #: processor-only build, so that the person can be told how to use it.
+    card_seen: str = ""
 
 
 @dataclass(frozen=True)
@@ -74,6 +91,7 @@ class DeviceChoice:
     reason: str
     measured: bool
     alert: bool              # worth showing in the dock's default view
+    command: str = ""        # a line for the person to type, when the reason gives one
 
 
 def torch_build() -> Tuple[str, Optional[str]]:
@@ -91,6 +109,57 @@ def measured_build(build: Optional[Tuple[str, Optional[str]]] = None) -> Optiona
     return None
 
 
+def _query_nvidia_smi(field: str) -> str:
+    """One field of the first card, as the NVIDIA driver's own tool reports it; empty when there is none."""
+    import subprocess
+
+    try:
+        done = subprocess.run(
+            ["nvidia-smi", f"--query-gpu={field}", "--format=csv,noheader"],
+            capture_output=True, text=True, timeout=10,
+        )
+    except Exception:  # no driver, no tool, no answer
+        return ""
+    lines = done.stdout.strip().splitlines() if done.returncode == 0 else []
+    return lines[0].strip() if lines else ""
+
+
+def card_seen_by_driver() -> str:
+    """The name of an NVIDIA card the driver reports, whatever PyTorch build is installed."""
+    return _query_nvidia_smi("name")
+
+
+def _installed_by() -> str:
+    """``"checkout"``, ``"conda"`` or ``"pip"``: how BRANCH came into this environment."""
+    from branch.locations import checkout_root
+
+    if checkout_root() is not None:
+        return "checkout"
+    try:
+        from importlib import metadata
+
+        installer = (metadata.distribution("branch-method").read_text("INSTALLER") or "").strip().lower()
+    except Exception:
+        installer = ""
+    return "conda" if installer == "conda" else "pip"
+
+
+def install_command() -> str:
+    """The line that puts a PyTorch for the card into this environment; empty where no single line does."""
+    return CARD_REPAIR_LINE if _installed_by() == "pip" else ""
+
+
+def install_hint() -> str:
+    """How to get a PyTorch that computes on the card, for the way BRANCH was installed here."""
+    how = _installed_by()
+    if how == "checkout":
+        return "The Install section of the README gives the line that installs the PyTorch build for your card."
+    if how == "conda":
+        return ("To use the card, create the environment again with 'pytorch=*=cuda*' added to the "
+                "conda create line.")
+    return f"To use the card, close napari and type: {CARD_REPAIR_LINE}"
+
+
 def probe_cuda(torch_module: Any = None) -> DeviceProbe:
     """Compute on the first CUDA device and say whether the result is right. Never raises."""
     started = time.time()
@@ -100,7 +169,12 @@ def probe_cuda(torch_module: Any = None) -> DeviceProbe:
         if torch is None:
             import torch  # type: ignore[no-redef]
         if not torch.cuda.is_available():
-            return DeviceProbe(False, False, "this PyTorch sees no NVIDIA card", seconds=time.time() - started)
+            # A processor-only build cannot see a card that is there: ask the driver.
+            version = getattr(torch, "version", None)
+            processor_only = version is not None and getattr(version, "cuda", None) is None
+            seen = card_seen_by_driver() if processor_only else ""
+            return DeviceProbe(False, False, "this PyTorch sees no NVIDIA card", seconds=time.time() - started,
+                               card_seen=seen)
         name = str(torch.cuda.get_device_name(0))
         capability = tuple(int(part) for part in torch.cuda.get_device_capability(0))
         value = float((torch.zeros(1, device="cuda") + 1).item())
@@ -159,6 +233,13 @@ def choose_device(
         return DeviceChoice(requested, CUDA, f"GPU ({probe.name}), as chosen.", measured, False)
     # automatic
     if not probe.available:
+        if probe.card_seen and cuda is None:
+            return DeviceChoice(
+                requested, CPU,
+                f"CPU: an NVIDIA card ({probe.card_seen}) is present, but the installed PyTorch computes on the "
+                f"processor only. {install_hint()}",
+                measured, True, install_command(),
+            )
         return DeviceChoice(requested, CPU, "CPU: this PyTorch sees no NVIDIA card.", measured, False)
     if not probe.usable:
         return DeviceChoice(requested, CPU, f"CPU: {probe.reason}.", measured, True)
@@ -173,16 +254,7 @@ def choose_device(
 
 
 def _driver_version() -> str:
-    import subprocess
-
-    try:
-        done = subprocess.run(
-            ["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"],
-            capture_output=True, text=True, timeout=10,
-        )
-        return done.stdout.strip().splitlines()[0] if done.returncode == 0 and done.stdout.strip() else "unknown"
-    except Exception:
-        return "unknown"
+    return _query_nvidia_smi("driver_version") or "unknown"
 
 
 def _version(name: str) -> str:
@@ -230,6 +302,8 @@ def diagnostics(choice: Optional[DeviceChoice] = None, probe: Optional[DevicePro
         lines["GPU"] = "not checked yet"
     elif not probe.available:
         lines["GPU"] = "none seen by PyTorch"
+        if probe.card_seen:
+            lines["Card reported by the driver"] = f"{probe.card_seen}, driver {_driver_version()}"
     else:
         capability = ".".join(str(part) for part in probe.capability) or "unknown"
         lines["GPU"] = f"{probe.name or 'unnamed'}, compute capability {capability}, driver {_driver_version()}"
@@ -244,7 +318,7 @@ def diagnostics(choice: Optional[DeviceChoice] = None, probe: Optional[DevicePro
 
 
 __all__ = [
-    "AUTO", "CHOICES", "CPU", "CUDA", "DeviceChoice", "DeviceProbe", "MEASURED_BUILDS", "MeasuredBuild",
-    "cached_probe", "choose_device", "diagnostics", "measured_build", "probe_cuda", "probe_if_known",
-    "torch_build",
+    "AUTO", "CARD_INDEX", "CARD_INSTALL_LINE", "CARD_REPAIR_LINE", "CHOICES", "CPU", "CUDA", "DeviceChoice",
+    "DeviceProbe", "MEASURED_BUILDS", "MeasuredBuild", "cached_probe", "card_seen_by_driver", "choose_device",
+    "diagnostics", "install_command", "install_hint", "measured_build", "probe_cuda", "probe_if_known", "torch_build",
 ]

@@ -13,30 +13,30 @@ code, its documentation and the tutorials are in the
 
 ## Install
 
-BRANCH needs Python 3.10 and a current `pip`. In a new environment:
+BRANCH needs Python 3.10 and a current `pip`. In a new environment, on a
+computer with an NVIDIA graphics card, Windows or Linux:
 
 ```
 python -m pip install --upgrade pip
+python -m pip install "branch-method[napari]" --extra-index-url https://download.pytorch.org/whl/cu130
+```
+
+The end of the second line makes `pip` also look on PyTorch's own site, the
+only place that holds the Windows build of PyTorch for NVIDIA cards. The card
+needs an NVIDIA driver of the 580 series or later. Tested on Windows 11 with a
+Quadro RTX 5000 and on Linux with an RTX PRO 6000 Blackwell.
+
+Without an NVIDIA card, the second line is shorter, and BRANCH computes on the
+processor, more slowly:
+
+```
 python -m pip install "branch-method[napari]"
 ```
 
 The scientific libraries are installed at the exact versions the published
 results were produced with, so use an environment made for BRANCH. Allow
-about 2 GB of disk space (4 GB with the PyTorch build for a graphics card),
-and 5 GB more for the pretrained models.
-
-**NVIDIA graphics card.** On Linux, the lines above already install a PyTorch
-that computes on the card. On Windows they install one that computes on the
-processor only; to compute on the card there, install BRANCH with this line
-instead of the second one:
-
-```
-python -m pip install "branch-method[napari]" torch==2.14.1 torchvision==0.29.1 --extra-index-url https://download.pytorch.org/whl/cu130
-```
-
-Either way the card needs an NVIDIA driver of the 580 series or later. Tested
-on Windows 11 with a Quadro RTX 5000 and on Linux with an RTX PRO 6000
-Blackwell. Without a card, BRANCH computes on the processor, more slowly.
+about 2 GB of disk space without the build for a card, 4 to 7 GB with it, and
+5 GB more for the pretrained models.
 
 A conda-forge package is planned.
 
@@ -63,7 +63,8 @@ In any of them:
 Under **Advanced configuration**, the inference device is Automatic: the
 graphics card when it passes a test computation with a PyTorch build BRANCH
 was measured with, the processor otherwise. The dock says which is used and
-why.
+why; if a card is present and the installed PyTorch cannot use it, it gives
+the line that installs one that can.
 
 ## Command line
 

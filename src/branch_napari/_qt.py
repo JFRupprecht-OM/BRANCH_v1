@@ -764,6 +764,9 @@ class DeviceSelector(QComboBox):
     def __init__(self, devices: Sequence[str], parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._has_card = _device.CUDA in devices
+        # A processor-only PyTorch cannot see a card that is there. The driver is then
+        # asked, in the same background check, so that the person can be told.
+        self._ask_driver = not self._has_card and _device.torch_build()[1] is None
         self._queued: List[Callable[[], None]] = []
         for request in _device.CHOICES:
             if request != _device.CUDA or self._has_card:
@@ -774,7 +777,17 @@ class DeviceSelector(QComboBox):
         self.alert.setToolTip(
             "Why the next run does not use the device that was asked for, or uses it with a reservation."
         )
+        # It can hold a line to type: let the person select and copy it.
+        self.alert.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.alert.hide()
+        # A narrow dock cuts a long command on screen: this copies it whole.
+        self.copy_line_button = QPushButton("Copy that line")
+        self.copy_line_button.setToolTip(
+            "Copy the line given above to the clipboard, to paste into a terminal once napari is closed."
+        )
+        allow_horizontal_shrink(self.copy_line_button)
+        self.copy_line_button.clicked.connect(self._copy_line)
+        self.copy_line_button.hide()
         self.diagnostics_button = QPushButton("Copy diagnostics")
         self.diagnostics_button.setToolTip(
             "Copy a description of this installation to the clipboard, to paste into a message: versions, "
@@ -791,7 +804,7 @@ class DeviceSelector(QComboBox):
         self.retry_button.clicked.connect(self._on_retry)
         self.retry_button.hide()
         self.currentIndexChanged.connect(lambda _index: self._on_changed())
-        if self._has_card and _device.probe_if_known() is None:
+        if (self._has_card or self._ask_driver) and _device.probe_if_known() is None:
             _start_gpu_check().done.connect(self._on_check_done)
             if _device.probe_if_known() is not None:
                 # The check ended between the two lines above, so its signal was missed.
@@ -812,8 +825,8 @@ class DeviceSelector(QComboBox):
     # -------------------------------------------------------------- the answer
 
     def _probe_if_known(self) -> Optional["_device.DeviceProbe"]:
-        if not self._has_card or self.request() == _device.CPU:
-            return _NO_CARD  # there is no card, or it is not asked for: nothing to wait for
+        if self.request() == _device.CPU or not (self._has_card or self._ask_driver):
+            return _NO_CARD  # the card is not asked for, or PyTorch would see one: nothing to wait for
         return _device.probe_if_known()
 
     def pending(self) -> bool:
@@ -875,11 +888,13 @@ class DeviceSelector(QComboBox):
         if choice is None:
             self.note.setText("Checking the graphics card...")
             self.alert.hide()
+            self.copy_line_button.hide()
             return
         self.note.setText(choice.reason)
         self.alert.setText(choice.reason)
         self.alert.setStyleSheet("color: #b00020;" if choice.device is None else "color: #b35c00;")
         self.alert.setVisible(bool(choice.alert))
+        self.copy_line_button.setVisible(bool(choice.alert and choice.command))
 
     # ----------------------------------------------------------- CPU retry
 
@@ -897,7 +912,27 @@ class DeviceSelector(QComboBox):
     # --------------------------------------------------------- diagnostics
 
     def diagnostics_text(self) -> str:
-        return _device.diagnostics(self.choice(), _device.probe_if_known() if self._has_card else _NO_CARD)
+        checked = self._has_card or self._ask_driver
+        return _device.diagnostics(self.choice(), _device.probe_if_known() if checked else _NO_CARD)
+
+    def _copy_line(self) -> None:
+        choice = self.choice_if_known()
+        line = choice.command if choice is not None else ""
+        if not line:
+            return
+        clipboard = QApplication.clipboard()
+        clipboard.setText(line)
+        if clipboard.text() == line:
+            self.copy_line_button.setText("Line copied")
+            QTimer.singleShot(2500, self._restore_copy_line_text)
+        else:
+            self._show_diagnostics(line, "The line to type")
+
+    def _restore_copy_line_text(self) -> None:
+        try:
+            self.copy_line_button.setText("Copy that line")
+        except RuntimeError:  # the dock was closed meanwhile
+            pass
 
     def _copy_diagnostics(self) -> None:
         text = self.diagnostics_text()
@@ -910,9 +945,9 @@ class DeviceSelector(QComboBox):
             # Another program holds the clipboard: show the text so it can be selected and copied.
             self._show_diagnostics(text)
 
-    def _show_diagnostics(self, text: str) -> None:
+    def _show_diagnostics(self, text: str, title: str = "BRANCH diagnostics") -> None:
         dialog = QDialog(self.window())
-        dialog.setWindowTitle("BRANCH diagnostics")
+        dialog.setWindowTitle(title)
         note = _wrap(QLabel("The clipboard is not available. Select the text below and copy it."))
         body = QTextEdit()
         body.setReadOnly(True)

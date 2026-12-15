@@ -149,19 +149,22 @@ class PackageIndexPageTests(unittest.TestCase):
     def test_its_install_lines_ask_for_versions_the_package_accepts_and_that_were_measured(self) -> None:
         import re
 
-        from branch_napari._device import MEASURED_BUILDS
+        from branch_napari._device import CARD_INSTALL_LINE, CARD_REPAIR_LINE, MEASURED_BUILDS
 
+        # The line for a computer without a card, and the one for a card: the same on Windows and Linux.
         self.assertIn('python -m pip install "branch-method[napari]"\n', self.text)
         (line,) = [line for line in self.text.splitlines() if "--extra-index-url" in line]
-        torch = re.search(r" torch==([0-9.]+) ", line).group(1)
-        vision = re.search(r" torchvision==([0-9.]+) ", line).group(1)
+        self.assertEqual(line, CARD_INSTALL_LINE, "the page and the dock give one and the same line")
         index = re.search(r"/whl/(cu\d+)$", line).group(1)
+        # That line names no PyTorch version: the package's own bounds select it. torchvision stops at
+        # 0.29.1, which requires torch 2.14.1 exactly, so pip takes that pair from PyTorch's site.
         pyproject = (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn(f'"torchvision>=0.20.1,<={vision}"', pyproject, "the newest torchvision the package accepts")
+        self.assertIn('"torchvision>=0.20.1,<=0.29.1"', pyproject)
         self.assertIn('"torch>=2.5.1,<2.15"', pyproject)
-        self.assertLess(tuple(int(part) for part in torch.split(".")), (2, 15))
-        self.assertIn(f"{torch}+{index}", {build.torch for build in MEASURED_BUILDS},
+        self.assertIn(f"2.14.1+{index}", {build.torch for build in MEASURED_BUILDS},
                       "the docks take the card by themselves only for a measured build")
+        self.assertIn(f'"torch==2.14.1+{index}"', CARD_REPAIR_LINE)
+        self.assertIn(f'"torchvision==0.29.1+{index}"', CARD_REPAIR_LINE)
 
     def test_it_states_the_python_version_and_the_licences(self) -> None:
         self.assertIn("Python 3.10", self.text)

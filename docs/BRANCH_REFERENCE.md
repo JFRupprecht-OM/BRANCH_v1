@@ -300,7 +300,9 @@ build is one of those compared with the reference (2.5.1+cu121, 2.14.1+cu130,
 and the conda-forge build 2.13.0 for CUDA 13.0); otherwise it uses the
 processor and the widget says why, in orange. GPU forces the card whenever it
 computes. After a run that failed on the card, the widget offers **Run again
-on the CPU**. **Copy diagnostics** puts a description of the installation on
+on the CPU**. When a card is present and the installed PyTorch computes on the
+processor only, the widget says so and gives the way to install a build for
+the card. **Copy diagnostics** puts a description of the installation on
 the clipboard, for a bug report.
 
 The SEG + TRACK widget displays topology and trajectories, and saves the tip
