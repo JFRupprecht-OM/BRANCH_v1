@@ -31,14 +31,14 @@ under [API](#api).
 ## Table of Contents
 
 - [Install](#install)
-  - [Install with pip](#install-with-pip)
-  - [Reference installation](#reference-installation)
-  - [Verify the installation](#verify-the-installation)
-  - [Updating an existing installation](#updating-an-existing-installation)
-  - [Dependencies](#dependencies)
+  - [Install from PyPI](#install-with-pip)
+  - [Reference installation from GitHub](#reference-installation)
+    - [Verify the installation](#verify-the-installation)
+    - [Updating an existing installation](#updating-an-existing-installation)
+    - [Dependencies](#dependencies)
 - [Usage](#usage)
-  - [Get the pretrained models](#get-the-pretrained-models)
-  - [Get an example movie](#get-an-example-movie)
+  - [Default: download all pretrained models and data](#get-the-pretrained-models)
+  - [Advanced option](#targeted-downloads)
   - [First run in napari](#first-run-in-napari)
   - [CLI](#cli)
   - [Your own movie](#your-own-movie)
@@ -54,21 +54,20 @@ under [API](#api).
 
 ## Install
 
-BRANCH installs in two ways:
+BRANCH installs in two ways; open the one you need.
 
-- [with pip](#install-with-pip), in a few minutes, to analyse your own movies
-  in napari;
-- [from a checkout](#reference-installation) of this repository, the
-  reference installation: the published results were produced with it, and
-  the rest of this page is written for it (example movies, command-line
-  examples, tutorials, tests).
+<details open>
+<summary><h3><a id="install-with-pip"></a>Install from PyPI</h3></summary>
 
-### Install with pip
-
+Recommended to analyse your own movies in napari; it takes a few minutes.
 BRANCH is on [PyPI](https://pypi.org/project/branch-method/) under the name
-`branch-method`. It needs Python 3.10 and a current `pip`. With a
-[Conda installation](https://docs.conda.io/projects/conda/en/stable/user-guide/install/index.html),
-on a computer with an NVIDIA graphics card, Windows or Linux:
+`branch-method`. It needs Python 3.10 and a current `pip`; the two blocks
+below start from a
+[Conda installation](https://docs.conda.io/projects/conda/en/stable/user-guide/install/index.html).
+Paste the one for your computer, Windows or Linux.
+
+<details open>
+<summary><b>NVIDIA GPU</b> (recommended for faster analysis)</summary>
 
 ```powershell
 conda create --yes --name branch-env python=3.10
@@ -80,29 +79,45 @@ python -m pip install "branch-method[napari]" --extra-index-url https://download
 The end of the last line makes `pip` also look on PyTorch's own site, the
 only place that holds the Windows build of PyTorch for NVIDIA cards. The card
 needs an NVIDIA driver of the 580 series or later. Tested on Windows 11 with a
-Quadro RTX 5000 and on Linux with an RTX PRO 6000 Blackwell.
+Quadro RTX 5000 and on Linux with an RTX PRO 6000 Blackwell. The installation
+takes 4 GB of disk space on Windows and 6.4 GB on Linux.
 
-Without an NVIDIA card, the last line is shorter, and BRANCH computes on the
-processor, more slowly:
+</details>
+
+<details>
+<summary><b>CPU</b> (without an NVIDIA graphics card)</summary>
 
 ```powershell
+conda create --yes --name branch-env python=3.10
+conda activate branch-env
+python -m pip install --upgrade pip
 python -m pip install "branch-method[napari]"
 ```
 
-On Windows the installation takes 4 GB of disk space with the build for a
-card and 1.6 GB without it. On Linux it takes 6.4 GB with either line: both
-install the build for cards there. The pretrained models take 2.4 GB more,
-and twice that while they are being installed.
+BRANCH then computes on the processor, more slowly. The installation takes
+1.6 GB of disk space on Windows. On Linux it takes 6.4 GB: this line installs
+the build for cards there too.
+
+</details>
 
 Then type `napari`. In its `Plugins` menu, open a BRANCH widget, press
 **Get models...**, open your movie with **Browse…** and press **Run**;
 [First run in napari](#first-run-in-napari) describes the four widgets.
-Models and results are kept in the folder `BRANCH` of your home folder. In
-every new terminal, type `conda activate branch-env` first.
+The pretrained models take 2.4 GB of disk space, and twice that while they
+are being installed. Models and results are kept in the folder `BRANCH` of
+your home folder. In every new terminal, type `conda activate branch-env`
+first.
 
 A conda-forge package is planned.
 
-### Reference installation
+</details>
+
+<details>
+<summary><h3><a id="reference-installation"></a>Reference installation from GitHub</h3></summary>
+
+For scientific reproducibility, the tutorials and development: the published
+results were produced with this installation, and the rest of this page is
+written for it (example movies, command-line examples, tutorials, tests).
 
 You need [Git](https://git-scm.com/downloads), a
 [Conda installation](https://docs.conda.io/projects/conda/en/stable/user-guide/install/index.html)
@@ -168,7 +183,7 @@ by 0.012 frame on average, and the TRACK tables stayed identical. The
 [reference](docs/BRANCH_REFERENCE.md#pytorch-build-and-graphics-card) gives
 the numbers, their conditions and what to do with any other card.
 
-### Verify the installation
+#### Verify the installation
 
 No models or data are needed. Type these lines with the `branch` environment
 active:
@@ -191,7 +206,7 @@ CUDA error mean a wrong build or driver: see the
 terminal. Other failures:
 [troubleshooting](docs/BRANCH_ENVIRONMENT.md#troubleshooting).
 
-### Updating an existing installation
+#### Updating an existing installation
 
 After a change of `environment.yml` or `pyproject.toml`, for example after
 `git pull`, type from `BRANCH/BRANCH_v1`:
@@ -214,7 +229,7 @@ PyTorch build; it ends with `OK`:
 python -m unittest tests.shared.test_environment -v
 ```
 
-### Dependencies
+#### Dependencies
 
 Nothing is installed by hand except the PyTorch line of [Install](#install):
 `environment.yml` installs everything else into the one environment `branch`.
@@ -222,6 +237,8 @@ The array, image and graph libraries are pinned to the exact versions the
 packaged results were validated with, so change the environment only through
 `environment.yml`. The [reference](docs/BRANCH_REFERENCE.md#dependencies)
 lists each pin and its reason.
+
+</details>
 
 ## Usage
 
@@ -233,7 +250,48 @@ Type every command in a terminal in which the `branch` environment is active
 (`conda activate branch`, see [Install](#install)), from the folder
 `BRANCH\BRANCH_v1`.
 
-### Get the pretrained models
+<details open>
+<summary><h3><a id="get-the-pretrained-models"></a><a id="get-an-example-movie"></a>Default: download all pretrained models and data</h3></summary>
+
+One block gets everything this page uses from the
+[Zenodo record](#zenodo-record): the four pretrained models, 26 short example
+movies for SEG, BUD and TRACK, and ten full-length movies for AGE and the
+napari widgets AGE and TOT.
+
+**Space needed: 15.6 GB to download, 35 GB of free disk space.** Once the
+block has finished, the two ZIP files it leaves in the folder can be deleted:
+21 GB then stay in use.
+
+Paste the block in PowerShell, on Windows 10 or 11:
+
+```powershell
+python -m branch.models download-snapshot --remove-archive
+curl.exe -L --fail -C - -o zenodo_branch_data_bud_20261029_5c422c3a.zip "https://zenodo.org/records/23762033/files/zenodo_branch_data_bud_20261029_5c422c3a.zip?download=1"
+curl.exe -L --fail -C - -o zenodo_branch_data_age_real_20261029_92fe688f.zip "https://zenodo.org/records/23762033/files/zenodo_branch_data_age_real_20261029_92fe688f.zip?download=1"
+tar -xf zenodo_branch_data_bud_20261029_5c422c3a.zip -C data --strip-components 2 "zenodo_branch_data_bud_20261029/data"
+tar -xf zenodo_branch_data_age_real_20261029_92fe688f.zip -C data --strip-components 2 "zenodo_branch_data_age_real_20261029/data"
+Test-Path "data\transfer_13144390_files_f3836b6e\new_branches_v2_validation\new_branches_v2\MAX_24-03-02--ppkIII_ddaC_e3_A4_1min_10h_t1_158\movie.tif"
+Test-Path "data\transfer_13144390_files_f3836b6e\clean_movies_1_min_age_article"
+```
+
+The first line downloads the models, checks them and installs them in the
+folder `data\models` of the checkout. The next four download the two data
+ZIPs and unpack them into `data`, where BRANCH looks for its example movies.
+The last two each print `True`. If a download stops before the end, paste the
+block again: it resumes where it stopped.
+
+On Linux or macOS, or to download only a part of this, open **Advanced
+option**.
+
+</details>
+
+<details>
+<summary><h3><a id="targeted-downloads"></a>Advanced option</h3></summary>
+
+The same downloads one at a time, each with its integrity check: the models
+alone, or a single data ZIP.
+
+#### The pretrained models only
 
 SEG, BUD and AGE each run a neural network. A **model** is the file that holds
 a trained network, and BRANCH knows its four models by an alias: `seg-default`
@@ -273,7 +331,7 @@ aliases.
 More: the [reference](docs/BRANCH_REFERENCE.md#pretrained-models) says how the
 models are checked and how to list, locate or move them.
 
-### Get an example movie
+#### The example data, one ZIP at a time
 
 The examples of this page run on movies of the [Zenodo record](#zenodo-record).
 Download the data ZIP of what you want to try:
@@ -334,6 +392,14 @@ It prints `True`: the example movie is where BRANCH expects it.
 > [Path configuration](docs/BRANCH_REFERENCE.md#path-configuration) gives the
 > rules.
 
+The other ZIP files of the [Zenodo record](#zenodo-record) (retraining data,
+the TRACK and CUT benchmarks, the supplementary movies) download and check in
+the same way; the
+[reference](docs/BRANCH_REFERENCE.md#data-pretrained-models-and-outputs) and
+the guide of each module say where their content goes.
+
+</details>
+
 ### First run in napari
 
 napari is an image viewer, and the BRANCH plugin adds four widgets to it. This
@@ -351,7 +417,7 @@ napari
 movie already loaded, and loads its two models by itself. Above the **Run**
 button, a line reads "Ready for inference." If the **Model** line says that
 the models are not installed, press **Get models...** in the widget: it does
-what [Get the pretrained models](#get-the-pretrained-models) does.
+what the first line of the [default block](#get-the-pretrained-models) does.
 
 **Step 3. Press Run.** The **Frame range** is already `0-10`, the eleven
 frames of the example. A progress bar follows the run, and **Cancel** stops it.
@@ -569,8 +635,8 @@ The modules are separate, and only some of them depend on another:
   it reads from the two maps written by `python -m branch.age raw-maps`.
 
 SEG, BUD and AGE each run a neural network, and need its **pretrained model**,
-named in the last column: a file downloaded once, under
-[Get the pretrained models](#get-the-pretrained-models). TRACK and CUT are
+named in the last column: a file downloaded once, by the
+[default block](#get-the-pretrained-models) of Usage. TRACK and CUT are
 algorithms and need none.
 
 A few words used in this page:
