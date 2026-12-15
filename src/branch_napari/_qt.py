@@ -10,14 +10,18 @@ Uses ``qtpy`` so the plugin does not pin a specific Qt binding.
 
 from __future__ import annotations
 
+import threading
 import traceback
-from typing import Any, Optional, Sequence
+from typing import Any, Callable, List, Optional, Sequence
 
-from qtpy.QtCore import QTimer, Qt, Signal
+from qtpy.QtCore import QEvent, QObject, QTimer, QUrl, Qt, Signal
+from qtpy.QtGui import QDesktopServices
 from qtpy.QtWidgets import (
+    QApplication,
     QButtonGroup,
     QCheckBox,
     QComboBox,
+    QDialog,
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
@@ -39,9 +43,14 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
+from . import _device
 from ._core import (
     FRAME_RANGE_ENTIRE_TEXT,
     TRAINING_RELATION_TITLE,
+    format_gigabytes,
+    notify_models_installed,
+    results_folder,
+    set_results_folder,
     movie_frame_count_text,
     MemoryEstimate,
     MemoryVerdict,
@@ -687,12 +696,510 @@ def pick_directory(parent: Optional[QWidget], caption: str) -> Optional[str]:
     return path or None
 
 
-def device_selector(devices: Sequence[str]) -> QComboBox:
-    box = QComboBox()
-    box.addItems(list(devices))
-    if "cuda" in devices:
-        box.setCurrentText("cuda")
-    return box
+class _GpuCheck(QObject):
+    """Tells the interface thread that the check of the graphics card has ended."""
+
+    done = Signal()
+
+
+_gpu_check: Optional[_GpuCheck] = None
+_gpu_check_thread: Optional[threading.Thread] = None
+
+
+def _start_gpu_check() -> _GpuCheck:
+    """Start the one check of this process, off the interface thread: it takes a few seconds."""
+    global _gpu_check, _gpu_check_thread
+    if _gpu_check is None:
+        relay = _GpuCheck()
+
+        def _run() -> None:
+            _device.cached_probe()
+            try:
+                relay.done.emit()
+            except RuntimeError:  # the application closed meanwhile
+                pass
+
+        # Not a daemon: a process that ends during the check waits for it instead of
+        # tearing the driver down in the middle of its start.
+        thread = threading.Thread(target=_run, name="branch-gpu-check")
+        _gpu_check, _gpu_check_thread = relay, thread
+        thread.start()
+    return _gpu_check
+
+
+def _wait_for_gpu_check() -> "_device.DeviceProbe":
+    """The outcome of the check, waiting for it when it is still running."""
+    thread = _gpu_check_thread
+    if thread is not None and thread.is_alive():
+        thread.join()
+    return _device.cached_probe()
+
+
+_DEVICE_LABELS = {_device.AUTO: "Automatic", _device.CPU: "CPU", _device.CUDA: "GPU"}
+_NO_CARD = _device.DeviceProbe(False, False, "this PyTorch sees no NVIDIA card")
+
+
+class DeviceSelector(QComboBox):
+    """Automatic, CPU or GPU, and the device a run will really use.
+
+    ``torch.cuda.is_available()`` is not trusted: the card is checked with a
+    real computation (:mod:`branch_napari._device`), once per process and off
+    the interface thread. Automatic takes the GPU only when that check passes
+    and the PyTorch build is one BRANCH was measured with (owner decision,
+    2026-12-14). The selector owns the pieces a dock places:
+
+    * itself, for the Advanced form;
+    * ``note``, the device in use and why, under Advanced;
+    * ``alert``, the same sentence in the default view, shown only when it is a warning;
+    * ``diagnostics_button``, under Advanced;
+    * ``retry_button``, hidden until a run fails on the GPU.
+
+    ``resolved`` is emitted when the device a run would use may have changed:
+    another choice, or the end of the check.
+    """
+
+    resolved = Signal()
+    cpu_retry_requested = Signal()
+
+    def __init__(self, devices: Sequence[str], parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self._has_card = _device.CUDA in devices
+        self._queued: List[Callable[[], None]] = []
+        for request in _device.CHOICES:
+            if request != _device.CUDA or self._has_card:
+                self.addItem(_DEVICE_LABELS[request], request)
+        self.note = note_label()
+        self.note.setToolTip("The device the next run uses, and why.")
+        self.alert = wrapped_label()
+        self.alert.setToolTip(
+            "Why the next run does not use the device that was asked for, or uses it with a reservation."
+        )
+        self.alert.hide()
+        self.diagnostics_button = QPushButton("Copy diagnostics")
+        self.diagnostics_button.setToolTip(
+            "Copy a description of this installation to the clipboard, to paste into a message: versions, "
+            "graphics card, the device in use and why. Nothing is sent, and no personal folder name is included."
+        )
+        allow_horizontal_shrink(self.diagnostics_button)
+        self.diagnostics_button.clicked.connect(self._copy_diagnostics)
+        self.retry_button = QPushButton("Run again on the CPU")
+        self.retry_button.setToolTip(
+            "The last run failed on the GPU. This sets the inference device to CPU and runs the same "
+            "analysis again from the start; nothing of the failed run is kept."
+        )
+        allow_horizontal_shrink(self.retry_button)
+        self.retry_button.clicked.connect(self._on_retry)
+        self.retry_button.hide()
+        self.currentIndexChanged.connect(lambda _index: self._on_changed())
+        if self._has_card and _device.probe_if_known() is None:
+            _start_gpu_check().done.connect(self._on_check_done)
+            if _device.probe_if_known() is not None:
+                # The check ended between the two lines above, so its signal was missed.
+                QTimer.singleShot(0, self._on_check_done)
+        self._refresh_texts()
+
+    # ------------------------------------------------------------- the request
+
+    def request(self) -> str:
+        return str(self.currentData())
+
+    def set_request(self, request: str) -> None:
+        index = self.findData(request)
+        if index < 0:
+            raise ValueError(f"this installation offers no device {request!r}")
+        self.setCurrentIndex(index)
+
+    # -------------------------------------------------------------- the answer
+
+    def _probe_if_known(self) -> Optional["_device.DeviceProbe"]:
+        if not self._has_card or self.request() == _device.CPU:
+            return _NO_CARD  # there is no card, or it is not asked for: nothing to wait for
+        return _device.probe_if_known()
+
+    def pending(self) -> bool:
+        """Whether the request cannot be answered yet: the check of the card is still running."""
+        return self._probe_if_known() is None
+
+    def choice_if_known(self) -> Optional["_device.DeviceChoice"]:
+        probe = self._probe_if_known()
+        return None if probe is None else _device.choose_device(self.request(), probe)
+
+    def choice(self) -> "_device.DeviceChoice":
+        """What a run uses. Waits for the check when it is still running (a few seconds, once)."""
+        probe = self._probe_if_known()
+        if probe is None:
+            probe = _wait_for_gpu_check()
+        return _device.choose_device(self.request(), probe)
+
+    def device(self) -> Optional[str]:
+        """``"cpu"`` or ``"cuda"``; ``None`` when the GPU was asked for and cannot compute."""
+        return self.choice().device
+
+    def load_device(self) -> str:
+        """Where to load a model: the run device, or the CPU while the request cannot be met."""
+        return self.device() or _device.CPU
+
+    def blocked_reason(self) -> str:
+        """Why Run must wait, or nothing. Never waits for the check."""
+        if self._queued:
+            return "Checking the graphics card before loading the models..."
+        choice = self.choice_if_known()
+        return choice.reason if choice is not None and choice.device is None else ""
+
+    # ------------------------------------------------- waiting for the check
+
+    def when_known(self, action: Callable[[], None]) -> None:
+        """Do ``action`` now, or when the check of the card has ended."""
+        if self.pending():
+            self._queued.append(action)
+        else:
+            action()
+
+    def _on_check_done(self) -> None:
+        try:
+            self._on_changed()
+        except RuntimeError:  # the dock was closed while the card was checked
+            pass
+
+    def _on_changed(self) -> None:
+        self.withdraw_cpu_retry()
+        self._refresh_texts()
+        if not self.pending():
+            queued, self._queued = self._queued, []
+            for action in queued:
+                action()
+        self.resolved.emit()
+
+    def _refresh_texts(self) -> None:
+        choice = self.choice_if_known()
+        if choice is None:
+            self.note.setText("Checking the graphics card...")
+            self.alert.hide()
+            return
+        self.note.setText(choice.reason)
+        self.alert.setText(choice.reason)
+        self.alert.setStyleSheet("color: #b00020;" if choice.device is None else "color: #b35c00;")
+        self.alert.setVisible(bool(choice.alert))
+
+    # ----------------------------------------------------------- CPU retry
+
+    def offer_cpu_retry(self) -> None:
+        """After a run that failed on the GPU: offer the same run on the CPU."""
+        self.retry_button.show()
+
+    def withdraw_cpu_retry(self) -> None:
+        self.retry_button.hide()
+
+    def _on_retry(self) -> None:
+        self.set_request(_device.CPU)  # withdraws the offer and lets the dock reload its models
+        self.cpu_retry_requested.emit()
+
+    # --------------------------------------------------------- diagnostics
+
+    def diagnostics_text(self) -> str:
+        return _device.diagnostics(self.choice(), _device.probe_if_known() if self._has_card else _NO_CARD)
+
+    def _copy_diagnostics(self) -> None:
+        text = self.diagnostics_text()
+        clipboard = QApplication.clipboard()
+        clipboard.setText(text)
+        if clipboard.text() == text:
+            self.diagnostics_button.setText("Diagnostics copied")
+            QTimer.singleShot(2500, self._restore_diagnostics_text)
+        else:
+            # Another program holds the clipboard: show the text so it can be selected and copied.
+            self._show_diagnostics(text)
+
+    def _show_diagnostics(self, text: str) -> None:
+        dialog = QDialog(self.window())
+        dialog.setWindowTitle("BRANCH diagnostics")
+        note = _wrap(QLabel("The clipboard is not available. Select the text below and copy it."))
+        body = QTextEdit()
+        body.setReadOnly(True)
+        body.setPlainText(text)
+        close = QPushButton("Close")
+        close.clicked.connect(dialog.accept)
+        layout = QVBoxLayout()
+        for widget in (note, body, close):
+            layout.addWidget(widget)
+        dialog.setLayout(layout)
+        dialog.setMinimumSize(520, 360)
+        self._diagnostics_dialog = dialog  # kept, or the window would close at once
+        dialog.show()
+
+    def _restore_diagnostics_text(self) -> None:
+        try:
+            self.diagnostics_button.setText("Copy diagnostics")
+        except RuntimeError:  # the dock was closed meanwhile
+            pass
+
+
+def device_selector(devices: Sequence[str]) -> DeviceSelector:
+    return DeviceSelector(devices)
+
+
+def open_folder(path: Any) -> bool:
+    """Show a folder in the system's file manager."""
+    return bool(QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))))
+
+
+class OpenResultsButton(QPushButton):
+    """"Open results folder": appears with the saved-results line and leaves with it."""
+
+    def __init__(self, saved_note: QLabel, parent: Optional[QWidget] = None) -> None:
+        super().__init__("Open results folder", parent)
+        self._folder: Optional[str] = None
+        self.setToolTip("Show the folder of the last saved run in the file manager.")
+        allow_horizontal_shrink(self)
+        self.clicked.connect(self._open)
+        saved_note.installEventFilter(self)
+        self.hide()
+
+    def set_folder(self, folder: Any) -> None:
+        self._folder = str(folder)
+        self.setToolTip(f"Show {self._folder} in the file manager.")
+        self.show()
+
+    def folder(self) -> Optional[str]:
+        return self._folder
+
+    def _open(self) -> None:
+        if self._folder is not None:
+            open_folder(self._folder)
+
+    def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 (Qt name)
+        # Hide when the line is on screen, HideToParent when its dock is not shown yet.
+        if event.type() in (QEvent.Hide, QEvent.HideToParent):
+            self._folder = None
+            self.hide()
+        return False
+
+
+def change_results_folder(parent: QWidget, errors: "ErrorPanel") -> bool:
+    """Ask for a results folder, check it can be written to, and use it for every dock of this session."""
+    chosen = pick_directory(parent, "Choose the folder that receives the results")
+    if not chosen:
+        return False
+    try:
+        set_results_folder(chosen)
+    except OSError as exc:
+        errors.show_message(str(exc))
+        return False
+    return True
+
+
+def change_results_button() -> QPushButton:
+    button = QPushButton("Change results folder...")
+    button.setToolTip(
+        "Choose where runs are saved. The choice holds for every BRANCH dock until napari is closed; "
+        "a folder that cannot be written to is refused here, before any run."
+    )
+    allow_horizontal_shrink(button)
+    return button
+
+
+class GetModelsDialog(QDialog):
+    """Download the published models, or install them from a ZIP the person already has.
+
+    The dock stays compact: everything a person should read before a 2.4 GB
+    download (what it is, the licence, the size, the folder and its free space)
+    is here, shown only when asked for. Nothing starts before a button is
+    pressed. The archive is verified against its published checksums and every
+    model against the registry before it is installed; an interrupted download
+    is kept and resumed.
+    """
+
+    def __init__(self, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("BRANCH models")
+        self.installed = False
+        self._worker: Any = None
+        self._token: Any = None
+        self._text = _wrap(QLabel())
+        self._text.setOpenExternalLinks(True)
+        self._text.setTextInteractionFlags(Qt.TextBrowserInteraction)
+        self._space = _wrap(QLabel())
+        self._progress = QProgressBar()
+        self._progress.setRange(0, 1000)
+        self._progress.hide()
+        self._status = _wrap(QLabel())
+        self._download = QPushButton()
+        self._import = QPushButton("Import a ZIP...")
+        self._import.setToolTip("Install the models from a copy of the archive that is already on this computer.")
+        self._stop = QPushButton("Stop")
+        self._stop.setToolTip("Stop the download. What was received is kept and the next download resumes it.")
+        self._stop.hide()
+        self._remove = QPushButton()
+        self._remove.setToolTip("Delete the downloaded archive. The installed models are not touched.")
+        self._remove.hide()
+        self._close = QPushButton("Close")
+        buttons = QHBoxLayout()
+        for button in (self._download, self._import, self._stop, self._remove, self._close):
+            buttons.addWidget(button)
+        layout = QVBoxLayout()
+        for widget in (self._text, self._space, self._progress, self._status):
+            layout.addWidget(widget)
+        layout.addLayout(buttons)
+        self.setLayout(layout)
+        self.setMinimumWidth(520)
+        self._download.clicked.connect(self._on_download)
+        self._import.clicked.connect(self._on_import)
+        self._stop.clicked.connect(self._on_stop)
+        self._remove.clicked.connect(self._on_remove)
+        self._close.clicked.connect(self.accept)
+        self.refresh()
+
+    # ------------------------------------------------------------- state
+
+    def refresh(self) -> None:
+        """Read the model folder again and describe what a download would do."""
+        from branch.models.snapshot import plan_snapshot
+
+        self._plan = plan = plan_snapshot()
+        identity = plan.identity
+        # A link colour that reads on napari's dark and light themes alike.
+        link = 'style="color: #4da3ff;"'
+        self._text.setText(
+            "<b>Pretrained BRANCH models</b><br>"
+            "Four models: membrane and soma segmentation (SEG), new-branch detection (BUD) and "
+            "branch age (AGE). They are published with the BRANCH record on Zenodo, "
+            f'<a {link} href="{identity.record_url}">DOI {identity.doi}</a>.<br>'
+            f'Licence: <a {link} href="{identity.license_url}">{identity.license_name}</a> '
+            "(attribution, non-commercial use). For another use, contact the authors through the record page."
+        )
+        # A long path has no space to wrap at: allow a break after each separator.
+        folder = str(plan.root).replace("\\", "\\\u200b").replace("/", "/\u200b")
+        lines = [f"Folder: {folder}"]
+        if plan.complete:
+            lines.append("All four models are installed.")
+        else:
+            lines.append("Missing: " + ", ".join(plan.missing_aliases) + ".")
+            if plan.archive_present:
+                lines.append("The archive is already downloaded; only the installation remains.")
+            elif plan.bytes_already_downloaded:
+                lines.append(
+                    f"Already received: {format_gigabytes(plan.bytes_already_downloaded)}; the download resumes."
+                )
+            lines.append(
+                f"To download: {format_gigabytes(plan.bytes_to_download)}. Space needed in that folder: "
+                f"{format_gigabytes(plan.bytes_needed)} (the archive and the models). "
+                f"Free: {format_gigabytes(plan.free_bytes)}."
+            )
+            if not plan.enough_space:
+                lines.append("<b>Not enough free space in that folder.</b> Free some, or set another "
+                             "model folder with the VALIDATION_MODEL_ROOT variable before starting napari.")
+        self._space.setText("<br>".join(lines))
+        self._download.setText(
+            "Install from the downloaded archive" if plan.archive_present
+            else f"Download and install ({format_gigabytes(plan.bytes_to_download)})"
+        )
+        self._download.setEnabled(not plan.complete and plan.enough_space)
+        self._import.setEnabled(not plan.complete)
+        archive_there = plan.archive.is_file()
+        self._remove.setVisible(plan.complete and archive_there)
+        self._remove.setText(f"Delete the downloaded archive ({format_gigabytes(identity.byte_size)})")
+
+    def _set_running(self, running: bool) -> None:
+        for button in (self._download, self._import, self._close, self._remove):
+            button.setEnabled(not running)
+        self._stop.setVisible(running and self._token is not None)
+        self._stop.setEnabled(True)
+        self._progress.setVisible(running)
+
+    # ------------------------------------------------------------ actions
+
+    def _start(self, archive: Optional[str]) -> None:
+        from ._worker import CancellationToken, as_thread_worker, get_models_steps
+
+        self._token = CancellationToken() if archive is None else None
+        self._progress.setValue(0)
+        self._status.setText("Installing from the archive..." if archive else "Starting the download...")
+        self._set_running(True)
+        worker = as_thread_worker(get_models_steps)(archive=archive, cancelled=self._token)
+        self._worker = worker
+        worker.yielded.connect(self._on_progress)
+        worker.returned.connect(self._on_returned)
+        worker.errored.connect(self._on_error)
+        worker.finished.connect(self._on_finished)
+        worker.start()
+
+    def _on_download(self) -> None:
+        self._start(None)
+
+    def _on_import(self) -> None:
+        path = pick_file(self, "Choose the models archive", "ZIP archive (*.zip)")
+        if path:
+            self._start(path)
+
+    def _on_stop(self) -> None:
+        if self._token is not None:
+            self._token.cancel()
+            self._stop.setEnabled(False)
+            self._status.setText("Stopping...")
+
+    def _on_remove(self) -> None:
+        try:
+            self._plan.archive.unlink()
+            self._status.setText("The downloaded archive was deleted. The installed models are unchanged.")
+        except OSError as exc:
+            self._status.setText(f"The archive could not be deleted: {exc}")
+        self.refresh()
+
+    def _on_progress(self, record: Any) -> None:
+        done, total = record
+        if total:
+            self._progress.setValue(int(1000 * done / total))
+            self._status.setText(
+                f"Downloading: {format_gigabytes(done)} of {format_gigabytes(total)}"
+                if done < total else "Verifying the archive and installing the models..."
+            )
+
+    def _on_returned(self, results: Any) -> None:
+        names = ", ".join(item.alias for item in results or ())
+        self.installed = True
+        self._status.setText(f"<b>Installed and verified:</b> {names}. The open BRANCH docks are reloading them.")
+        notify_models_installed()
+
+    def _on_error(self, exc: BaseException) -> None:
+        from ._worker import worker_error
+
+        exc = worker_error(exc)
+        detail = "".join(traceback.format_exception_only(type(exc), exc)).strip().split(": ", 1)[-1]
+        self._status.setText(f"<b>Not installed.</b> {detail}")
+
+    def _on_finished(self) -> None:
+        self._worker = None
+        self._token = None
+        self._set_running(False)
+        self.refresh()
+
+    def reject(self) -> None:  # Escape or the window's close button
+        if self._worker is not None:
+            self._on_stop()
+            return
+        super().reject()
+
+
+def get_models(parent: Optional[QWidget] = None) -> bool:
+    """Open the dialog; return whether models were installed while it was open."""
+    dialog = GetModelsDialog(parent)
+    dialog.exec_()
+    return dialog.installed
+
+
+def get_models_button(parent: QWidget) -> QPushButton:
+    """The dock's "Get models..." button: hidden until a model is found missing."""
+    from ._worker import GET_MODELS_BUTTON_TEXT
+
+    button = QPushButton(GET_MODELS_BUTTON_TEXT)
+    button.setToolTip(
+        "Download the pretrained models from the BRANCH record on Zenodo (2.4 GB), "
+        "or install them from a ZIP you already have."
+    )
+    allow_horizontal_shrink(button)
+    button.clicked.connect(lambda: get_models(parent))
+    button.hide()
+    return button
 
 
 def separator() -> QFrame:
@@ -706,7 +1213,10 @@ __all__ = [
     "CollapsibleSection", "ErrorPanel", "FrameRangeSelector", "MemoryNotice",
     "ProvenanceBanner", "RelationAlert", "RunControls", "TrainingRelationBox",
     "add_form_check", "add_form_row", "allow_horizontal_shrink",
-    "compact_form_layout", "confirm", "confirm_trust", "device_selector",
+    "DeviceSelector", "GetModelsDialog", "compact_form_layout", "confirm", "confirm_trust",
+    "device_selector",
+    "OpenResultsButton", "change_results_button", "change_results_folder",
+    "get_models", "get_models_button", "open_folder", "results_folder",
     "movie_picker_row", "note_label", "parameter_label",
     "pick_directory", "pick_file", "populate_clip_selector",
     "separator", "wrapped_label",

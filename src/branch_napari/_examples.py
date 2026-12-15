@@ -290,7 +290,7 @@ def resolve_default_checkpoint(
     """
     from branch.shared.paths import (
         DataPathError,
-        repository_root,
+        default_data_root,
         resolve_checkpoint,
         resolve_model,
     )
@@ -326,7 +326,7 @@ def resolve_default_checkpoint(
     elif os.environ.get("VALIDATION_OUTPUT_ROOT"):
         root = Path(os.environ["VALIDATION_OUTPUT_ROOT"]).expanduser().resolve()
     else:
-        root = (repository_root() / "data" / "outputs").resolve()
+        root = (default_data_root() / "outputs").resolve()
     if normalized == "bud":
         candidate = root / DEFAULT_BUD_CAMPAIGN_RELATIVE
         if candidate.is_file():

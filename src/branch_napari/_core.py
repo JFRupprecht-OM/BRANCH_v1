@@ -19,6 +19,7 @@ import os
 import platform
 import re
 import shutil
+import weakref
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -119,8 +120,11 @@ def sha256_file(path: PathLike) -> str:
 
 
 def available_devices() -> Tuple[str, ...]:
-    """Return the inference devices that are actually usable right now.
+    """Return the inference devices this PyTorch can name: the CPU, and CUDA when it sees a card.
 
+    Seeing a card is not being able to compute on it. The docks only use this
+    to decide whether to offer a GPU choice and to check the card
+    (:mod:`branch_napari._device`); the device of a run comes from that check.
     ``predict_tiled`` and ``predict_logits_tiled`` do not check CUDA
     availability, so the caller must gate it.
     """
@@ -133,13 +137,49 @@ def available_devices() -> Tuple[str, ...]:
     return ("cpu",)
 
 
+# Docks that want to hear that models were installed (by the "Get models..."
+# dialog of any dock), so that every open dock reloads without a restart.
+_MODEL_LISTENERS: List[Any] = []
+
+
+def register_models_listener(method: Any) -> None:
+    """Remember a bound method to call when models have been installed.
+
+    Held weakly: a closed dock is forgotten without having to unregister.
+    """
+    _MODEL_LISTENERS.append(weakref.WeakMethod(method))
+
+
+def notify_models_installed() -> int:
+    """Call every live listener; return how many were called. One failing dock does not stop the others."""
+    called = 0
+    for reference in list(_MODEL_LISTENERS):
+        method = reference()
+        if method is None:
+            _MODEL_LISTENERS.remove(reference)
+            continue
+        try:
+            method()
+        except RuntimeError:
+            # The Qt object behind the dock was deleted; forget it.
+            _MODEL_LISTENERS.remove(reference)
+            continue
+        called += 1
+    return called
+
+
+def format_gigabytes(byte_count: int) -> str:
+    """Decimal gigabytes with two digits, the unit the record and file managers show."""
+    return f"{byte_count / 1e9:.2f} GB"
+
+
 def configured_model_roots() -> Tuple[Path, ...]:
     """Return the model roots that the plugin may trust without prompting.
 
     ``VALIDATION_MODEL_ROOT`` takes precedence. Otherwise the model root follows
     ``VALIDATION_DATA_ROOT`` when set, matching :func:`branch.shared.paths.resolve_model`.
     """
-    from branch.shared.paths import repository_root
+    from branch.shared.paths import default_data_root
 
     explicit = os.environ.get("VALIDATION_MODEL_ROOT")
     if explicit:
@@ -147,7 +187,7 @@ def configured_model_roots() -> Tuple[Path, ...]:
     data_root = os.environ.get("VALIDATION_DATA_ROOT")
     data = (
         Path(data_root).expanduser().resolve()
-        if data_root else repository_root() / "data"
+        if data_root else default_data_root()
     )
     return ((data / "models").resolve(),)
 
@@ -2061,6 +2101,42 @@ def movie_name_for_path(path: PathLike) -> str:
     return stem
 
 
+# The results folder chosen in a dock, for this napari session and for every
+# BRANCH dock. ``None`` means the default: the VALIDATION_OUTPUT_ROOT variable,
+# else ``<checkout>/data/outputs`` or ``~/BRANCH/outputs``.
+_RESULTS_FOLDER: Optional[Path] = None
+
+
+def check_writable_folder(folder: PathLike) -> Path:
+    """Create ``folder`` if needed and prove that a file can be written in it.
+
+    Raises ``OSError`` in plain words otherwise, so that an unusable results
+    folder is refused when it is chosen or before a run starts, not after it.
+    """
+    path = Path(folder).expanduser().resolve()
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        probe = path / f".branch-write-test-{os.getpid()}"
+        with open(probe, "wb") as stream:
+            stream.write(b"")
+        probe.unlink()
+    except OSError as exc:
+        raise OSError(f"The results folder cannot be written to: {path} ({exc.strerror or exc})") from exc
+    return path
+
+
+def results_folder() -> Optional[Path]:
+    """The results folder chosen in a dock for this session, or ``None`` for the default."""
+    return _RESULTS_FOLDER
+
+
+def set_results_folder(folder: Optional[PathLike]) -> Optional[Path]:
+    """Choose the folder under which every dock saves, after checking it is writable; ``None`` restores the default."""
+    global _RESULTS_FOLDER
+    _RESULTS_FOLDER = None if folder is None else check_writable_folder(folder)
+    return _RESULTS_FOLDER
+
+
 def default_output_root(module: str, movie_name: str) -> Path:
     """Return the dedicated directory under which this movie's runs are stored.
 
@@ -2080,9 +2156,9 @@ def default_output_root(module: str, movie_name: str) -> Path:
         NAPARI_OUTPUT_WORKFLOW,
         normalized_module,
         safe_movie,
+        _RESULTS_FOLDER,
     )
-    root.mkdir(parents=True, exist_ok=True)
-    return root
+    return check_writable_folder(root)
 
 
 def default_output_dir(

@@ -933,7 +933,7 @@ class WidgetDefaultTests(unittest.TestCase):
 
     def test_missing_canonical_seg_model_names_the_zenodo_snapshot_route(self) -> None:
         from branch_napari._worker import (
-            MODEL_DOWNLOAD_COMMAND, MODEL_INSTALL_COMMAND, MODEL_SNAPSHOT_URL,
+            GET_MODELS_BUTTON_TEXT, MODEL_INSTALL_COMMAND, MODEL_RECORD_URL,
         )
 
         widget = self._seg()
@@ -945,12 +945,15 @@ class WidgetDefaultTests(unittest.TestCase):
         panel = widget._errors._text.toPlainText()
         for alias in ("seg-default", "seg-soma-default"):
             self.assertIn(alias, line)
-        self.assertIn(MODEL_INSTALL_COMMAND, line)
-        self.assertIn(MODEL_SNAPSHOT_URL, line)
+        self.assertIn(GET_MODELS_BUTTON_TEXT, line)
+        self.assertIn(MODEL_RECORD_URL, line)
         self.assertTrue(widget._checkpoint_label.openExternalLinks())
-        self.assertIn(MODEL_DOWNLOAD_COMMAND, panel)
+        # The dock offers the button; the panel also gives the route without the plugin.
+        self.assertFalse(widget._get_models.isHidden())
+        self.assertIn(GET_MODELS_BUTTON_TEXT, panel)
         self.assertIn(MODEL_INSTALL_COMMAND, panel)
         self.assertNotIn("branch.models fetch", line + panel)
+        self.assertNotIn("curl", line + panel)
         # The gate names the same route, never the fetch command.
         widget._predictor = None
         widget._refresh_gate()
@@ -958,7 +961,7 @@ class WidgetDefaultTests(unittest.TestCase):
 
     def test_missing_canonical_bud_model_names_the_zenodo_snapshot_route(self) -> None:
         from branch_napari._worker import (
-            MODEL_DOWNLOAD_COMMAND, MODEL_INSTALL_COMMAND, MODEL_SNAPSHOT_URL,
+            GET_MODELS_BUTTON_TEXT, MODEL_INSTALL_COMMAND, MODEL_RECORD_URL,
         )
 
         widget = self._bud()
@@ -969,12 +972,15 @@ class WidgetDefaultTests(unittest.TestCase):
         line = widget._checkpoint_label.text()
         panel = widget._errors._text.toPlainText()
         self.assertIn("bud-default", line)
-        self.assertIn(MODEL_INSTALL_COMMAND, line)
-        self.assertIn(MODEL_SNAPSHOT_URL, line)
+        self.assertIn(GET_MODELS_BUTTON_TEXT, line)
+        self.assertIn(MODEL_RECORD_URL, line)
         self.assertTrue(widget._checkpoint_label.openExternalLinks())
-        self.assertIn(MODEL_DOWNLOAD_COMMAND, panel)
+        # The dock offers the button; the panel also gives the route without the plugin.
+        self.assertFalse(widget._get_models.isHidden())
+        self.assertIn(GET_MODELS_BUTTON_TEXT, panel)
         self.assertIn(MODEL_INSTALL_COMMAND, panel)
         self.assertNotIn("branch.models fetch", line + panel)
+        self.assertNotIn("curl", line + panel)
 
     def test_selecting_a_new_stack_resets_the_range_to_this_movie(self) -> None:
         import tifffile
@@ -998,6 +1004,15 @@ class WidgetDefaultTests(unittest.TestCase):
             self.assertEqual(bud._frames.shape, (3, 8, 8))
             self.assertEqual(seg._range.text(), "0-2", "3 frames cap the default interval")
             self.assertEqual(bud._range.text(), "0-2")
+            # A browsed stack without axis information is not taken as a time series
+            # without the person's word (owner decision, 2026-12-14) ...
+            for widget in (seg, bud):
+                self.assertFalse(widget._axis_assertion.isHidden())
+                self.assertFalse(widget._axis_assertion.isChecked())
+                self.assertIn("third axis is time", widget._controls._blocked_reason)
+            # ... while a movie of the catalog is a known time series.
+            seg._set_input(movie, time_axis_known=True)
+            bud._set_input(movie, time_axis_known=True)
             self.assertTrue(seg._axis_assertion.isChecked())
             self.assertTrue(bud._axis_assertion.isChecked())
             self.assertIn("clip — membrane signal", self.viewer.layers)
@@ -1363,7 +1378,7 @@ class FrameRangeWidgetTests(unittest.TestCase):
         np.testing.assert_array_equal(captured["soma_history"], seg._array[:10])
         self.assertIs(captured["predictor"], seg._predictor)
         self.assertIs(captured["soma_predictor"], seg._soma_predictor)
-        self.assertEqual(captured["device"], seg._device.currentText())
+        self.assertEqual(captured["device"], seg._device.device())
         self.assertEqual(captured["threshold"], 0.3)
         self.assertNotIn("margin", captured)
 
@@ -1537,6 +1552,8 @@ class FrameRangeRefreshTests(unittest.TestCase):
 
     def _load(self, widget, name):
         widget._set_input(self.movies[name])
+        # These stacks carry no axis information: the person confirms that the third axis is time.
+        widget._axis_assertion.setChecked(True)
         self.app.processEvents()
 
     def test_long_then_short_recomputes_the_default(self) -> None:

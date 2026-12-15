@@ -1,0 +1,10 @@
+# Files of the source archive beyond what setuptools collects by itself.
+# The runtime resources: the wheel built from this archive copies them into
+# branch/_resources (setup.py, RUNTIME_RESOURCES). config/ is their single source.
+include LICENSE
+include README.md
+include packaging/pypi/README.md
+include config/datasets.json
+include config/datasets.schema.json
+include config/model_registry.json
+recursive-include config/model_releases *.json

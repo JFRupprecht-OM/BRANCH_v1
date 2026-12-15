@@ -164,20 +164,28 @@ tensors; `verify` also safely decodes all tensors.
 The fetch command is stable and the release records cite it. At present it
 intentionally fails before network access with an owner-blocked publication
 message because the row has no approved URL; that message names the
-`import-snapshot` route below, and so does the message of a missing cache entry,
-which no longer names `fetch`. Since the
+`download-snapshot` and `import-snapshot` routes below, and so does the message
+of a missing cache entry, which no longer names `fetch`. Since the
 Zenodo record was published, the Napari widgets no longer show
-the fetch command for a missing model: they show the download address of the
-models ZIP and the `import-snapshot` command (`MODEL_INSTALL_INSTRUCTION` in
-`src/branch_napari/_worker.py`). Do not replace this with a fabricated URL or
+the fetch command for a missing model: they show a **Get models...** button and
+the `download-snapshot` command (`MODEL_INSTALL_INSTRUCTION` in
+`src/branch_napari/_worker.py`). The one address these use is that of the
+published models ZIP, pinned in the code with its size and checksums
+(`MODEL_SNAPSHOT` in `src/branch/locations.py`); nothing is downloaded before
+a person asks for it. Do not replace this with a fabricated URL or
 silent download.
 
 ### Installing from a Zenodo model snapshot
 
 ```powershell
+python -m branch.models download-snapshot
 python -m branch.models import-snapshot C:\path\zenodo_branch_models_20261029_<sha8>.zip
 python -m branch.models --model-root C:\path\empty-cache import-snapshot C:\path\snapshot.zip --alias age-default
 ```
+
+`download-snapshot` downloads the published models ZIP (resuming an interrupted
+download), checks its size, MD5 and SHA-256 against the pinned values, then
+installs it as `import-snapshot` does; `--plan` only prints what it would do.
 
 `import-snapshot` accepts the D46 snapshot built by `tools/zenodo_models` as a
 ZIP or as an extracted `zenodo_branch_models_<YYYYMMDD>/` folder. It reads the

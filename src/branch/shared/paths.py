@@ -12,6 +12,8 @@ import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Iterable, Mapping, Optional, Union
 
+from branch.locations import checkout_root, default_data_root, resource_path
+
 PathLike = Union[os.PathLike, str]
 
 
@@ -24,8 +26,27 @@ class CatalogError(DataPathError):
 
 
 def repository_root() -> Path:
-    """Return the repository root derived from this module, never the CWD."""
+    """Return the repository root derived from this module, never the CWD.
+
+    Meaningful in a source checkout only. In an installed package there is no
+    repository and the value is merely the folder above the package: nothing
+    may be read from or written to it. Code that can run from an installed
+    package uses :func:`default_data_root` and ``branch.locations.resource_path``;
+    code that needs the source tree calls :func:`require_checkout`.
+    """
     return Path(__file__).resolve().parents[3]
+
+
+def require_checkout(purpose: str) -> Path:
+    """Return the checkout root, or explain that ``purpose`` needs one."""
+    root = checkout_root()
+    if root is None:
+        raise DataPathError(
+            f"{purpose} needs a BRANCH source checkout (its config/ folder and Git history); "
+            "this is an installed package. Clone the repository and use the reference "
+            "environment for this command."
+        )
+    return root
 
 
 def _relative_parts(value: str, label: str) -> tuple:
@@ -51,8 +72,12 @@ def _join_beneath(root: Path, value: str, label: str) -> Path:
 
 
 def load_catalog(catalog_path: Optional[PathLike] = None) -> dict:
-    """Load and validate ``config/datasets.json``."""
-    path = Path(catalog_path).expanduser() if catalog_path else repository_root() / "config" / "datasets.json"
+    """Load and validate the dataset catalog.
+
+    ``config/datasets.json`` in a checkout; the copy shipped inside the package
+    otherwise.
+    """
+    path = Path(catalog_path).expanduser() if catalog_path else resource_path("datasets.json")
     try:
         with path.open("r", encoding="utf-8") as stream:
             raw = json.load(stream)
@@ -90,7 +115,7 @@ def resolve_dataset(key: str, data_root: Optional[PathLike] = None, required: It
     value = datasets[key]
     if value is None:
         raise DataPathError(f"Dataset {key!r} is cataloged but not provisioned")
-    root = _root(data_root, "VALIDATION_DATA_ROOT", repository_root() / "data")
+    root = _root(data_root, "VALIDATION_DATA_ROOT", default_data_root())
     path = _join_beneath(root, value, f"dataset {key!r}")
     if not path.is_dir():
         raise DataPathError(f"Dataset {key!r} was not found at {path}")
@@ -118,7 +143,7 @@ def resolve_model(key: str, data_root: Optional[PathLike] = None, required_check
     models: Mapping[str, Optional[str]] = load_catalog()["models"]
     if key not in models:
         raise DataPathError(f"Unknown model key {key!r}; choose one of: {', '.join(sorted(models))}")
-    data = _root(data_root, "VALIDATION_DATA_ROOT", repository_root() / "data")
+    data = _root(data_root, "VALIDATION_DATA_ROOT", default_data_root())
     model_root = _root(None, "VALIDATION_MODEL_ROOT", data / "models")
     value = models[key]
     directory = _join_beneath(data, value, f"model {key!r}") if value is not None else _join_beneath(model_root, key, f"model {key!r}")
@@ -128,8 +153,12 @@ def resolve_model(key: str, data_root: Optional[PathLike] = None, required_check
 
 
 def resolve_output(workflow: str, dataset_key: str, relative_path: str = "", output_root: Optional[PathLike] = None) -> Path:
-    """Resolve and create a path below the configured output root."""
-    root = _root(output_root, "VALIDATION_OUTPUT_ROOT", repository_root() / "data" / "outputs")
+    """Resolve and create a path below the configured output root.
+
+    Without a flag or ``VALIDATION_OUTPUT_ROOT`` the root is ``<checkout>/data/outputs``
+    in a checkout and ``~/BRANCH/outputs`` for an installed package.
+    """
+    root = _root(output_root, "VALIDATION_OUTPUT_ROOT", default_data_root() / "outputs")
     base = _join_beneath(root, f"{workflow}/{dataset_key}", "output workflow")
     path = _join_beneath(base, relative_path, "output relative path") if relative_path else base
     (path.parent if relative_path and path.suffix else path).mkdir(parents=True, exist_ok=True)

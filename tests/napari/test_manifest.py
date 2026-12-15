@@ -121,7 +121,7 @@ class ManifestTests(unittest.TestCase):
 
     def test_requires_python_matches_the_pinned_environment(self) -> None:
         text = (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('requires-python = ">=3.10"', text)
+        self.assertIn('requires-python = ">=3.10,<3.11"', text)
 
 
 class ImportBoundaryTests(unittest.TestCase):

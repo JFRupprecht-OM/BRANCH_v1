@@ -19,7 +19,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from branch.shared.paths import repository_root
+from branch.shared.paths import require_checkout
 from .baselines import evaluate_training_marginal_baseline
 from .checkpoints import read_age_checkpoint, save_age_checkpoint, sha256_file
 from .config import AgeConfig
@@ -45,7 +45,7 @@ AUGMENTATION_PROFILE = "dihedral8_uniform_spatial_only_v1"
 
 
 def _git_revision() -> Dict[str, Any]:
-    root = repository_root()
+    root = require_checkout("AGE training")
 
     def run(*arguments: str) -> Optional[str]:
         completed = subprocess.run(
@@ -67,7 +67,7 @@ def _git_revision() -> Dict[str, Any]:
 def implementation_fingerprint() -> Dict[str, Any]:
     """Hash the exact AGE implementation/config bytes used by a run."""
 
-    root = repository_root()
+    root = require_checkout("AGE training")
     candidates = [root / "src" / "branch" / "__init__.py"]
     candidates.extend(sorted((root / "src" / "branch" / "age").glob("*.py")))
     candidates.extend(sorted((root / "config" / "age").glob("*.json")))

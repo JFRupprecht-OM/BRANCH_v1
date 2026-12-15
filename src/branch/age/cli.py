@@ -18,7 +18,7 @@ import tifffile
 
 from branch.shared.paths import (
     DataPathError,
-    repository_root,
+    require_checkout,
     resolve_checkpoint,
     resolve_dataset,
     resolve_model,
@@ -373,7 +373,12 @@ def _cmd_train(args: argparse.Namespace) -> int:
         raise ValueError("Current AGE data is provisional; pass --allow-provisional-data to train")
     dataset = args.dataset or ("age_training" if args.path is None else None)
     root = _dataset_path(dataset, args.path, args.data_root)
-    config = load_config(args.config)
+    # The default configuration lives in the source tree; it is resolved here, not
+    # when the parser is built, so that `--help` works in an installed package.
+    config = load_config(
+        args.config
+        or require_checkout("AGE training") / "config" / "age" / "training_v1.json"
+    )
     records, splits, summary = preflight_age_dataset(root, hash_files=args.hash_files)
     if not summary["is_valid_for_provisional_training"]:
         raise ValueError(f"AGE preflight failed: {summary['errors']}")
@@ -539,7 +544,7 @@ def build_parser() -> argparse.ArgumentParser:
     train = subparsers.add_parser("train", help="train one AGE candidate")
     train.add_argument("path", nargs="?", help="explicit AGE dataset root")
     train.add_argument("--dataset", help="dataset catalog key (default: age_training when path is omitted)")
-    train.add_argument("--config", default=str(repository_root() / "config" / "age" / "training_v1.json"))
+    train.add_argument("--config", help="training configuration (default: config/age/training_v1.json of the checkout)")
     train.add_argument("--device", type=_device, default="cuda")
     train.add_argument("--allow-provisional-data", action="store_true")
     train.add_argument("--hash-files", action="store_true")
@@ -552,7 +557,7 @@ def build_parser() -> argparse.ArgumentParser:
     campaign = subparsers.add_parser("campaign", help="run the fixed six-run seven-hour provisional campaign")
     campaign.add_argument("path", nargs="?", help="explicit AGE dataset root")
     campaign.add_argument("--dataset", help="dataset catalog key (default: age_training when path is omitted)")
-    campaign.add_argument("--config", default=str(repository_root() / "config" / "age" / "training_v1.json"))
+    campaign.add_argument("--config", help="base configuration (default: config/age/training_v1.json of the checkout)")
     campaign.add_argument("--device", type=_device, default="cuda")
     campaign.add_argument("--yes-seven-hours", action="store_true")
     campaign.add_argument("--hash-files", action=argparse.BooleanOptionalAction, default=True)

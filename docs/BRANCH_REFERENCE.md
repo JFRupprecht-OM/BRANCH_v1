@@ -239,8 +239,12 @@ python -m branch.models inspect seg-default
 ```
 
 When a model is missing, SEG, BUD, AGE and the Napari widgets say how to
-install it: download the models ZIP of the Zenodo record and run
-`import-snapshot`. The command `python -m branch.models fetch` stops before
+install it: `python -m branch.models download-snapshot`, which downloads the
+models ZIP of the Zenodo record, checks it against its published checksums
+and installs the four models, or the **Get models...** button of the widgets,
+which does the same. An interrupted download is kept and resumed. A ZIP
+downloaded by hand is installed with `import-snapshot`. The command
+`python -m branch.models fetch` stops before
 any download, since the registry carries no download URL. Every model is verified
 against the registry's hashes before use. Loading a legacy `.pth` checkpoint
 executes pickled code, so load only checkpoints from a trusted source.
@@ -259,8 +263,10 @@ In Napari, open `Plugins` and choose one of the exact registered widgets:
 - `BRANCH.AGE — Inference`
 - `BRANCH.TOT — Overall dynamics`
 
-Select or load a movie, check its model status, choose a frame range, and run;
-the plugin performs no downloads. The first three widgets run one module each;
+Select or load a movie, check its model status, choose a frame range, and run.
+The plugin downloads nothing by itself: its **Get models...** button, shown
+when a model is missing, downloads and installs the models when pressed. The
+first three widgets run one module each;
 BRANCH.TOT
 runs the ticked stages (SEG, TRACK, BUD, AGE) on one movie and shows them
 together as the picture of supplementary Movie S9: the membrane in grey, local
@@ -286,7 +292,20 @@ or the configured
 `VALIDATION_OUTPUT_ROOT` equivalent. Startup examples are the catalogued local
 files of [Representative local data](#representative-local-data).
 
-The SEG + TRACK widget displays topology and trajectories; the calibrated
+Each widget has an **Inference device** choice under Advanced configuration:
+Automatic (the default), CPU, or GPU when PyTorch sees an NVIDIA card. The
+card is first checked with a real computation, once per napari session.
+Automatic uses the card only when that check passes and the installed PyTorch
+build is one of those compared with the reference (2.5.1+cu121, 2.14.1+cu130,
+and the conda-forge build 2.13.0 for CUDA 13.0); otherwise it uses the
+processor and the widget says why, in orange. GPU forces the card whenever it
+computes. After a run that failed on the card, the widget offers **Run again
+on the CPU**. **Copy diagnostics** puts a description of the installation on
+the clipboard, for a bug report.
+
+The SEG + TRACK widget displays topology and trajectories, and saves the tip
+and basis trajectories, in pixels and frames, in the subfolder `track` of its
+run; the calibrated
 branch-dynamics series come from the TRACK CLI, which takes each movie's frame
 interval, spatial calibration, and minimum persistence.
 The TOT widget saves its results by default: the picture

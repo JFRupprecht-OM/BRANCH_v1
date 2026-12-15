@@ -331,7 +331,7 @@ class TotWidgetTests(unittest.TestCase):
     # --------------------------------------------------------------- gate
 
     def test_the_gate_names_what_is_missing(self) -> None:
-        from branch_napari._worker import MODEL_INSTALL_COMMAND
+        from branch_napari._worker import GET_MODELS_BUTTON_TEXT
 
         widget = self._tot()
         self.assertEqual(widget._controls._blocked_reason, "Load a grayscale TYX movie.")
@@ -344,7 +344,7 @@ class TotWidgetTests(unittest.TestCase):
         widget._models = _models(age=False)
         widget._refresh_gate()
         self.assertIn("AGE", widget._controls._blocked_reason)
-        self.assertIn(MODEL_INSTALL_COMMAND, widget._controls._blocked_reason)
+        self.assertIn(GET_MODELS_BUTTON_TEXT, widget._controls._blocked_reason)
         self.assertNotIn("branch.models fetch", widget._controls._blocked_reason)
         self.assertFalse(widget._controls._run.isEnabled())
         # A missing model blocks only the stages that need it.
@@ -355,7 +355,7 @@ class TotWidgetTests(unittest.TestCase):
 
     def test_the_model_line_names_the_canonical_models_or_the_install_route(self) -> None:
         from branch_napari._worker import (
-            MODEL_DOWNLOAD_COMMAND, MODEL_INSTALL_COMMAND, MODEL_SNAPSHOT_URL,
+            GET_MODELS_BUTTON_TEXT, MODEL_INSTALL_COMMAND, MODEL_RECORD_URL,
         )
 
         widget = self._loaded(models=False)
@@ -378,15 +378,17 @@ class TotWidgetTests(unittest.TestCase):
         line = widget._checkpoint_label.text()
         panel = widget._errors._text.toPlainText()
         self.assertIn("Not installed</b> — age-default.", line)
-        self.assertIn(MODEL_INSTALL_COMMAND, line)
-        self.assertIn(MODEL_SNAPSHOT_URL, line)
+        self.assertIn(GET_MODELS_BUTTON_TEXT, line)
+        self.assertIn(MODEL_RECORD_URL, line)
+        self.assertFalse(widget._get_models.isHidden())
         self.assertTrue(widget._checkpoint_label.openExternalLinks())
-        self.assertIn(MODEL_DOWNLOAD_COMMAND, panel)
+        self.assertIn(GET_MODELS_BUTTON_TEXT, panel)
         self.assertIn(MODEL_INSTALL_COMMAND, panel)
+        self.assertNotIn("curl", line + panel)
         self.assertNotIn("branch.models fetch", line + panel)
         # A stale load never overwrites the current one.
         widget._on_models_loaded(_models(), 3)
-        self.assertIn(MODEL_INSTALL_COMMAND, widget._checkpoint_label.text())
+        self.assertIn(GET_MODELS_BUTTON_TEXT, widget._checkpoint_label.text())
 
     # ---------------------------------------------------------------- run
 
@@ -406,7 +408,7 @@ class TotWidgetTests(unittest.TestCase):
         self.assertIs(captured["contrast_frames"], widget._frames)
         self.assertIs(captured["models"], widget._models)
         self.assertEqual(captured["stages"], ALL)
-        self.assertEqual(captured["device"], widget._device.currentText())
+        self.assertEqual(captured["device"], widget._device.device())
         self.assertIsNone(captured["input_sha256"], "hashed on the worker the first time")
         self.assertEqual(captured["source_path"], self.movie_path)
         self.assertFalse(widget._stage_status.isHidden())

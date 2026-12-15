@@ -9,6 +9,8 @@ import re
 from typing import Any, Mapping, Optional, Sequence, Union
 from urllib.parse import urlsplit
 
+from branch.locations import resource_path
+
 from .artifact import ArtifactExpectation
 from .errors import RegistryError
 
@@ -120,7 +122,12 @@ class ModelRegistry:
 
 
 def default_registry_path() -> Path:
-    return Path(__file__).resolve().parents[3] / "config" / "model_registry.json"
+    """``config/model_registry.json`` in a checkout; the packaged copy otherwise.
+
+    Release records are resolved beside the registry, so they are found in
+    either place without further logic.
+    """
+    return resource_path("model_registry.json")
 
 
 def _object(value: Any, label: str) -> Mapping[str, Any]:

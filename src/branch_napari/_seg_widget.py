@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from . import _qt
+from ._core import register_models_listener
 from ._core import (
     DEFAULT_FRAME_WINDOW,
     AxisAssertion,
@@ -41,6 +42,7 @@ from ._examples import (
     seg_training_warning_for,
 )
 from ._movie import add_movie_channel_layers, load_movie_channels
+from ._worker import SEG_TRACK_TABLES_FOLDER, save_track_tables
 from ._worker import (
     CancellationToken,
     MODEL_INSTALL_INSTRUCTION,
@@ -54,6 +56,7 @@ from ._worker import (
     SegTrackRunResult,
     SegTrackStageError,
     as_thread_worker,
+    worker_error,
     load_seg_model_bundle_for_plugin,
     save_seg_run,
     seg_track_inference_steps,
@@ -103,6 +106,9 @@ class SegInferenceWidget(_qt.QWidget):
         self._clips: List[Any] = []
         self._result_range: Optional[FrameRange] = None
         self._pending_range: Optional[FrameRange] = None
+        # The device of the run in flight, and of the visible result: read once, at run start.
+        self._pending_device: Optional[str] = None
+        self._result_device: Optional[str] = None
         self._predictor: Optional[Any] = None
         self._soma_predictor: Optional[Any] = None
         self._checkpoint_path: Optional[Path] = None
@@ -117,6 +123,8 @@ class SegInferenceWidget(_qt.QWidget):
         self._track_result: Optional[Any] = None
         self._memory: Optional[MemoryEstimate] = None
         self._automatic_output: Optional[Tuple[int, Path]] = None
+        # The folder the current run was saved to, so that its trajectories can join it.
+        self._saved_run: Optional[Tuple[int, Path]] = None
         self._last_output_path: Optional[Path] = None
         self._build()
         if autoload_defaults:
@@ -182,6 +190,12 @@ class SegInferenceWidget(_qt.QWidget):
         layout.addWidget(self._checkpoint_label)
         self._relation_alert = _qt.RelationAlert()
         layout.addWidget(self._relation_alert)
+        # The device and its check live under Advanced; its sentence comes up
+        # here only when it is a warning.
+        self._device = _qt.device_selector(available_devices())
+        self._device.resolved.connect(self._on_device_resolved)
+        self._device.cpu_retry_requested.connect(self._on_run)
+        layout.addWidget(self._device.alert)
 
         self._controls = _qt.RunControls()
         self._controls._run.setText("Run SEG + TRACK")
@@ -191,6 +205,10 @@ class SegInferenceWidget(_qt.QWidget):
         )
         self._controls.run_requested.connect(self._on_run)
         self._controls.cancel_requested.connect(self._on_cancel)
+        # Hidden until a model is found missing; any dock's dialog reloads every open dock.
+        self._get_models = _qt.get_models_button(self)
+        layout.addWidget(self._get_models)
+        register_models_listener(self._on_models_installed)
         layout.addWidget(self._controls)
 
         # Each stage's own progress, shown from the first run on and hidden
@@ -220,13 +238,14 @@ class SegInferenceWidget(_qt.QWidget):
         self._training_relation = _qt.TrainingRelationBox()
 
         advanced_form = _qt.compact_form_layout()
-        self._device = _qt.device_selector(available_devices())
         _qt.add_form_row(
             advanced_form,
             "Inference device",
             self._device,
-            "Use CUDA when available for faster inference, or CPU for compatibility.",
+            "Automatic uses the graphics card when it computes with a PyTorch build BRANCH was "
+            "measured with, and the CPU otherwise. CPU and GPU force one or the other.",
         )
+        advanced_form.addRow(self._device.note)  # directly under the choice it explains
         self._threshold = _qt.QDoubleSpinBox()
         self._threshold.setRange(0.0, 1.0)
         self._threshold.setSingleStep(0.05)
@@ -268,6 +287,10 @@ class SegInferenceWidget(_qt.QWidget):
         advanced_layout.addWidget(self._profile_note)
         advanced_layout.addWidget(self._auto_save)
         advanced_layout.addWidget(self._output_label)
+        self._change_output = _qt.change_results_button()
+        self._change_output.clicked.connect(self._on_change_output)
+        advanced_layout.addWidget(self._change_output)
+        advanced_layout.addWidget(self._device.diagnostics_button)
         self._advanced = _qt.CollapsibleSection(
             "Advanced configuration",
             "Model retry and provenance, inference device, mask threshold, and automatic saving.",
@@ -304,11 +327,15 @@ class SegInferenceWidget(_qt.QWidget):
 
         self._errors = _qt.ErrorPanel()
         layout.addWidget(self._errors)
+        layout.addWidget(self._device.retry_button)
         # The run's summary, then where it was saved: the last lines of the dock,
         # as in TOT (owner requests, 2026-10-30).
         self._summary = _qt.summary_label()
         layout.addWidget(self._summary)
         self._saved_note = _qt.saved_note_label()
+        # Above the saved line, which stays the dock's last line.
+        self._open_results = _qt.OpenResultsButton(self._saved_note)
+        layout.addWidget(self._open_results)
         layout.addWidget(self._saved_note)
         layout.addStretch(1)
         self.setLayout(layout)
@@ -340,10 +367,12 @@ class SegInferenceWidget(_qt.QWidget):
         example = resolve_example()
         self._populate_clip_selector()
         if not example.available:
-            self._controls.set_status(f"Example unavailable: {example.reason}")
+            # No example data is the normal state of a fresh install, not an error.
+            self._controls.set_status("Choose a movie with Browse...")
+            self._controls._status.setToolTip(f"No example movie is installed: {example.reason}")
             return
         try:
-            self._set_input(Path(example.path))
+            self._set_input(Path(example.path), time_axis_known=True)
         except (OSError, ValueError) as exc:
             self._errors.show_exception(exc)
 
@@ -358,7 +387,7 @@ class SegInferenceWidget(_qt.QWidget):
             return
         self._errors.clear()
         try:
-            self._set_input(Path(self._clips[index].path))
+            self._set_input(Path(self._clips[index].path), time_axis_known=True)
         except (OSError, ValueError) as exc:
             self._errors.show_exception(exc)
 
@@ -370,14 +399,20 @@ class SegInferenceWidget(_qt.QWidget):
         self._set_relation(seg_training_warning_for(self._input_path))
 
     def _load_default_checkpoint(self) -> None:
-        self._start_checkpoint_load(
-            automatic=True,
-            source=f"canonical alias {SEG_DEFAULT_ALIAS}",
+        # SEG loads on the CPU and moves at run time, so it does not need the answer;
+        # it waits all the same, so that the check of the card (a moment, once per
+        # napari session, on its own thread) never runs beside the load's imports.
+        self._device.when_known(
+            lambda: self._start_checkpoint_load(
+                automatic=True,
+                source=f"canonical alias {SEG_DEFAULT_ALIAS}",
+            )
         )
+        self._refresh_gate()
 
     # --------------------------------------------------------------- input
 
-    def _set_input(self, path: Path) -> None:
+    def _set_input(self, path: Path, *, time_axis_known: bool = False) -> None:
         channels = load_movie_channels(path)
         array = channels.membrane
         self._detected_axes = channels.membrane_axes
@@ -403,7 +438,10 @@ class SegInferenceWidget(_qt.QWidget):
         # usually meaningless for a 90-frame one.
         self._reset_frame_range(verdict)
         self._axis_assertion.setVisible(verdict.requires_axis_assertion)
-        self._axis_assertion.setChecked(verdict.kind is InputKind.TIME_SERIES)
+        self._axis_assertion.setChecked(
+            verdict.kind is InputKind.TIME_SERIES
+            and (time_axis_known or not verdict.requires_axis_assertion)
+        )
         self._input_layer_names = set(
             add_movie_channel_layers(
                 self._add_image_layer,
@@ -513,6 +551,10 @@ class SegInferenceWidget(_qt.QWidget):
         except (OSError, ValueError) as exc:
             self._errors.show_exception(exc)
 
+    def _on_change_output(self) -> None:
+        if _qt.change_results_folder(self, self._errors):
+            self._update_output_label()
+
     def _update_output_label(self) -> None:
         if self._input_path is None:
             self._output_label.setText("Automatic output: waiting for a movie.")
@@ -528,6 +570,11 @@ class SegInferenceWidget(_qt.QWidget):
         )
 
     # ---------------------------------------------------------- checkpoint
+
+    def _on_models_installed(self) -> None:
+        """Some dock's Get models dialog installed models: load them here if they were missing."""
+        if self._checkpoint_worker is None and (self._predictor is None or self._soma_predictor is None):
+            self._on_pick_checkpoint()
 
     def _on_pick_checkpoint(self) -> None:
         self._errors.clear()
@@ -545,6 +592,7 @@ class SegInferenceWidget(_qt.QWidget):
         if self._checkpoint_worker is not None:
             self._controls.set_status("The canonical SEG model is already loading.")
             return
+        self._get_models.hide()
         self._checkpoint_load_id += 1
         load_id = self._checkpoint_load_id
         self._run_id += 1
@@ -653,9 +701,9 @@ class SegInferenceWidget(_qt.QWidget):
         self._checkpoint_trust = None
         self._checkpoint_label.setText(
             f"<b>Model unavailable:</b> {SEG_DEFAULT_ALIAS} and {SEG_SOMA_DEFAULT_ALIAS} are "
-            f"not installed. To install them, {MODEL_INSTALL_INSTRUCTION_HTML}, then retry "
-            "under Advanced configuration."
+            f"not installed. To install them, {MODEL_INSTALL_INSTRUCTION_HTML}."
         )
+        self._get_models.show()
         self._checkpoint_label.setToolTip(MODEL_INSTALL_INSTRUCTION)
         self._errors.show_message(f"{exc}\n\n{MODEL_INSTALL_STEPS}")
 
@@ -681,7 +729,16 @@ class SegInferenceWidget(_qt.QWidget):
 
     # ---------------------------------------------------------------- gate
 
+    def _on_device_resolved(self) -> None:
+        """Another device was chosen, or the check of the card ended. SEG moves its models at run time."""
+        self._refresh_gate()
+
+    def _refresh_device_lock(self) -> None:
+        """The device is read once per run and per load, so it cannot change under either."""
+        self._device.setEnabled(self._worker is None and self._checkpoint_worker is None)
+
     def _refresh_gate(self) -> None:
+        self._refresh_device_lock()
         reason = ""
         if self._array is None:
             reason = "Load a movie to continue."
@@ -695,6 +752,8 @@ class SegInferenceWidget(_qt.QWidget):
                 reason = self._frame_range().reason
             elif self._frame_range().count < 2:
                 reason = "SEG + TRACK requires at least two selected frames."
+            elif self._device.blocked_reason():
+                reason = self._device.blocked_reason()
             elif self._checkpoint_worker is not None:
                 reason = "Loading the canonical SEG safetensors model in the background..."
             elif self._predictor is None:
@@ -715,8 +774,16 @@ class SegInferenceWidget(_qt.QWidget):
         """The one adjustable post-processing setting; mask and skeleton are always made."""
         return (round(float(self._threshold.value()), 6),)
 
-    def _seg_cache_signature(self, selected: FrameRange) -> Tuple[Any, ...]:
-        """Identity of every input that can change the SEG boundary."""
+    def _seg_cache_signature(
+        self, selected: FrameRange, device: Optional[str] = None
+    ) -> Tuple[Any, ...]:
+        """Identity of every input that can change the SEG boundary.
+
+        ``device`` is the device of the run the signature describes; without
+        one, the device a run started now would use.
+        """
+        if device is None:
+            device = self._device.load_device()
         def artifact_identity(
             path: Optional[Path],
             metadata: Dict[str, Any],
@@ -738,7 +805,7 @@ class SegInferenceWidget(_qt.QWidget):
             int(selected.start),
             int(selected.stop),
             self._settings_signature(),
-            self._device.currentText(),
+            device,
             (SEG_PATCH_SIZE, SEG_PATCH_SIZE),
             (SEG_MARGIN, SEG_MARGIN),
             (SEG_COEFFICIENT, SEG_COEFFICIENT),
@@ -791,6 +858,13 @@ class SegInferenceWidget(_qt.QWidget):
             if not _qt.confirm(self, "Large run", self._memory.message):
                 return
         self._errors.clear()
+        self._device.withdraw_cpu_retry()
+        # Read once: the worker, the cache signature and the manifest all get this value.
+        choice = self._device.choice()
+        if choice.device is None:
+            self._errors.show_message(choice.reason)
+            return
+        device = choice.device
         automatic_output: Optional[Path] = None
         if self._auto_save.isChecked() and self._input_path is not None:
             try:
@@ -805,7 +879,8 @@ class SegInferenceWidget(_qt.QWidget):
         self._run_id += 1
         run_id = self._run_id
         self._pending_range = selected
-        signature = self._seg_cache_signature(selected)
+        self._pending_device = device
+        signature = self._seg_cache_signature(selected, device)
         reusable_seg = (
             self._result
             if self._result is not None and signature == self._seg_result_signature
@@ -819,6 +894,7 @@ class SegInferenceWidget(_qt.QWidget):
         _qt.set_line(self._summary, None)  # the previous run's summary and save line
         _qt.set_line(self._saved_note, None)
         self._controls.set_running(True)
+        self._device.setEnabled(False)
         for row in self._stage_rows():
             row.show()
         self._seg_stage_progress.setValue(0)
@@ -850,7 +926,7 @@ class SegInferenceWidget(_qt.QWidget):
             ),
             reusable_seg=reusable_seg,
             run_id=run_id,
-            device=self._device.currentText(),
+            device=device,
             threshold=threshold,
             token=self._token,
         )
@@ -893,6 +969,7 @@ class SegInferenceWidget(_qt.QWidget):
             return  # a stale worker must never overwrite a newer run
         self._result = result
         self._result_range = self._pending_range
+        self._result_device = self._pending_device
         self._result_settings = self._settings_signature()
         self._seg_result_signature = self._pending_signature
         self._track_result = None
@@ -924,6 +1001,7 @@ class SegInferenceWidget(_qt.QWidget):
             self._accept_seg_result(result.seg_result, reused=result.seg_reused)
         self._track_result = result.track_result
         self._show_track_result(result.semantic_skeleton, result.track_result)
+        self._save_track_tables()
         tip_count = int(result.track_result.track_table("tip").shape[0])
         basis_count = int(result.track_result.track_table("basis").shape[0])
         self._track_stage_status.setText(
@@ -950,6 +1028,7 @@ class SegInferenceWidget(_qt.QWidget):
         from branch.seg.inference import SegInferenceCancelled
         from branch.track import TrackCancelled
 
+        exc = worker_error(exc)
         cause = exc.cause if isinstance(exc, SegTrackStageError) else exc
         if isinstance(cause, (SegInferenceCancelled, TrackCancelled)) or self._token.cancelled:
             self._on_aborted()
@@ -960,12 +1039,19 @@ class SegInferenceWidget(_qt.QWidget):
                 self._seg_stage_status.setText(f"<b>SEG failed:</b> {cause}")
                 self._track_stage_status.setText("<b>TRACK:</b> not run because SEG failed.")
                 self._controls.reset("SEG failed — TRACK was not run.")
+                self._offer_cpu_retry()  # TRACK computes on the CPU: only a SEG failure can be the card's
             else:
                 self._track_stage_status.setText(f"<b>TRACK failed:</b> {cause}")
                 self._controls.reset("TRACK failed — the valid SEG result remains visible.")
             return
         self._errors.show_exception(exc)
         self._controls.reset("SEG + TRACK failed.")
+        self._offer_cpu_retry()
+
+    def _offer_cpu_retry(self) -> None:
+        """After a run that failed on the GPU, offer the same run on the CPU."""
+        if self._pending_device == "cuda":
+            self._device.offer_cpu_retry()
 
     def _on_aborted(self) -> None:
         self._controls.reset("Cancelled — no incomplete TRACK result was added.")
@@ -973,6 +1059,7 @@ class SegInferenceWidget(_qt.QWidget):
     def _on_finished(self) -> None:
         self._controls.set_running(False)
         self._worker = None
+        self._refresh_device_lock()
         self._release_device()
 
     def _release_device(self) -> None:
@@ -1223,7 +1310,9 @@ class SegInferenceWidget(_qt.QWidget):
         )
         self._result_settings = self._settings_signature()
         if self._result_range is not None:
-            self._seg_result_signature = self._seg_cache_signature(self._result_range)
+            self._seg_result_signature = self._seg_cache_signature(
+                self._result_range, self._result_device
+            )
         self._track_result = None
         self._show_result(self._result)
         self._save.setEnabled(self._save_worker is None)
@@ -1286,7 +1375,7 @@ class SegInferenceWidget(_qt.QWidget):
             input_path=self._input_path,
             checkpoint_path=self._checkpoint_path,
             checkpoint_metadata=self._checkpoint_metadata,
-            device=self._device.currentText(),
+            device=self._result_device or self._device.load_device(),
             patch_size=(SEG_PATCH_SIZE, SEG_PATCH_SIZE),
             margin=(SEG_MARGIN, SEG_MARGIN),
             coefficient=(SEG_COEFFICIENT, SEG_COEFFICIENT),
@@ -1323,6 +1412,40 @@ class SegInferenceWidget(_qt.QWidget):
             return
         prefix = "Analysis and image output automatically saved" if automatic else "Saved"
         _qt.set_line(self._saved_note, f"{prefix} to {written}")
+        self._open_results.set_folder(written)
+        self._saved_run = (run_id, Path(written))
+        self._save_track_tables()
+
+    def _save_track_tables(self) -> None:
+        """Write the trajectories beside the SEG files of this run, once both exist.
+
+        The SEG files are saved when SEG ends and TRACK ends later, or the other
+        way round for a copy saved by hand, so this is called from both places
+        and acts only when the run has a saved folder and a TRACK result. The
+        tables are small; writing them does not need a worker.
+        """
+        if self._track_result is None or self._saved_run is None:
+            return
+        run_id, folder = self._saved_run
+        if run_id != self._run_id:
+            return
+        target = Path(folder) / SEG_TRACK_TABLES_FOLDER
+        if target.exists():
+            return
+        try:
+            save_track_tables(
+                track_result=self._track_result,
+                output_directory=target,
+                frame_offset=self._result_offset(),
+            )
+        except Exception as exc:
+            self._errors.show_exception(exc)
+            return
+        _qt.set_line(
+            self._saved_note,
+            f"{self._saved_note.text()} Trajectories in its subfolder "
+            f"{SEG_TRACK_TABLES_FOLDER} (pixels and frames, not calibrated).",
+        )
 
     def _on_save_error(self, exc: BaseException, run_id: int, automatic: bool) -> None:
         self._errors.show_exception(exc)

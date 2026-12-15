@@ -13,6 +13,8 @@ any of it on the GUI thread freezes napari before inference even starts; a
 
 from __future__ import annotations
 
+import functools
+import inspect
 import json
 import math
 import platform
@@ -210,32 +212,80 @@ BUD_FETCH_COMMAND = f"python -m branch.models fetch {BUD_DEFAULT_ARTIFACT_ID}"
 # How a missing canonical model is installed. The four fetch commands above
 # stay because the release records cite them, but ``fetch`` has no registered
 # download address: the published route is the models ZIP of the Zenodo record
-# (DOI 10.5281/zenodo.23762033), which holds all four models and is installed
-# by ``import-snapshot``. The docks show this instruction, once, wherever a
-# model is missing.
-MODEL_SNAPSHOT_FILENAME = "zenodo_branch_models_20261029_838a9345.zip"
-MODEL_SNAPSHOT_URL = (
-    f"https://zenodo.org/records/23762033/files/{MODEL_SNAPSHOT_FILENAME}?download=1"
-)
-MODEL_DOWNLOAD_COMMAND = f'curl.exe -L --fail -o {MODEL_SNAPSHOT_FILENAME} "{MODEL_SNAPSHOT_URL}"'
-MODEL_INSTALL_COMMAND = f"python -m branch.models import-snapshot {MODEL_SNAPSHOT_FILENAME}"
-#: One sentence, plain text: status lines, gate reasons and tooltips.
+# (DOI 10.5281/zenodo.23762033), which holds all four models. Every dock offers
+# it through its "Get models..." button (``_qt.GetModelsDialog``), which
+# downloads the ZIP or takes one the person already has, verifies it and
+# installs the models; no terminal is needed. The wording below is shown, once,
+# wherever a model is missing.
+# From branch.locations, not branch.models: importing this module must not import PyTorch.
+from branch.locations import MODEL_SNAPSHOT as _MODEL_SNAPSHOT
+
+MODEL_SNAPSHOT_FILENAME = _MODEL_SNAPSHOT.filename
+MODEL_SNAPSHOT_URL = _MODEL_SNAPSHOT.url
+MODEL_RECORD_URL = _MODEL_SNAPSHOT.record_url
+GET_MODELS_BUTTON_TEXT = "Get models..."
+#: The route without the plugin, kept as the documented manual recovery path.
+MODEL_INSTALL_COMMAND = "python -m branch.models download-snapshot"
+#: One clause, plain text: status lines, gate reasons and tooltips.
 MODEL_INSTALL_INSTRUCTION = (
-    f"download {MODEL_SNAPSHOT_FILENAME} from {MODEL_SNAPSHOT_URL}, "
-    f"then run {MODEL_INSTALL_COMMAND}"
+    f"press {GET_MODELS_BUTTON_TEXT} in this dock (it downloads them from the BRANCH record "
+    "on Zenodo, 2.4 GB, or takes a ZIP you already have)"
 )
-#: The same, for the rich-text Model line: the address is a link.
+#: The same, for the rich-text Model line: the record is a link.
 MODEL_INSTALL_INSTRUCTION_HTML = (
-    f'download <a href="{MODEL_SNAPSHOT_URL}">{MODEL_SNAPSHOT_FILENAME}</a> from Zenodo, '
-    f"then run <code>{MODEL_INSTALL_COMMAND}</code>"
+    f"press <b>{GET_MODELS_BUTTON_TEXT}</b> below (it downloads them from the "
+    f'<a href="{MODEL_RECORD_URL}">BRANCH record on Zenodo</a>, 2.4 GB, or takes a ZIP you '
+    "already have)"
 )
-#: The two commands, one per line so they can be copied: the error panel.
+#: For the error panel: the button, and the command for a session without the plugin.
 MODEL_INSTALL_STEPS = (
-    "To install the four models (2.4 GB), run in a terminal where the branch "
-    "environment is active:\n"
-    f"{MODEL_DOWNLOAD_COMMAND}\n"
+    f"To install the four models (2.4 GB), press {GET_MODELS_BUTTON_TEXT} in this dock.\n"
+    "Without the plugin, in a terminal where the environment is active:\n"
     f"{MODEL_INSTALL_COMMAND}"
 )
+
+
+def get_models_steps(
+    archive: Optional[PathLike] = None,
+    cancelled: Optional[Callable[[], bool]] = None,
+    poll_seconds: float = 0.2,
+):
+    """Download and install the models, or install them from ``archive``.
+
+    A generator for ``as_thread_worker``: it yields ``(done, total)`` in bytes
+    while the archive downloads and returns the importer's results. The work
+    runs in a helper thread so that progress can be reported at a steady pace
+    whatever the network does. Raises what the download or the import raises.
+    """
+    import time
+
+    from branch.models.snapshot import get_models, install_snapshot
+
+    state: Dict[str, Any] = {"done": 0, "total": 0, "result": None, "error": None, "finished": False}
+
+    def progress(done: int, total: int) -> None:
+        state["done"], state["total"] = done, total
+
+    def run() -> None:
+        try:
+            if archive is not None:
+                state["result"] = install_snapshot(archive)
+            else:
+                state["result"] = get_models(progress=progress, cancelled=cancelled)
+        except BaseException as exc:  # reported to the dialog, never swallowed
+            state["error"] = exc
+        finally:
+            state["finished"] = True
+
+    thread = threading.Thread(target=run, name="branch-get-models", daemon=True)
+    thread.start()
+    while not state["finished"]:
+        yield state["done"], state["total"]
+        time.sleep(poll_seconds)
+    thread.join()
+    if state["error"] is not None:
+        raise state["error"]
+    return state["result"]
 
 
 @dataclass
@@ -1053,6 +1103,55 @@ def save_seg_run(
 
         manifest = directory / "run_manifest.json"
         with manifest.open("w", encoding="utf-8", newline="\n") as stream:
+            json.dump(payload, stream, sort_keys=True, indent=2, allow_nan=False)
+            stream.write("\n")
+        return staged.publish()
+
+
+SEG_TRACK_TABLES_FOLDER = "track"
+SEG_TRACK_TABLES_MANIFEST = "track_tables.json"
+SEG_TRACK_TABLES_SCHEMA = "branch.napari.seg-track-tables/v1"
+
+
+def save_track_tables(
+    *,
+    track_result: Any,
+    output_directory: PathLike,
+    frame_offset: int = 0,
+    overwrite: bool = False,
+) -> Path:
+    """Save the trajectories of a SEG + TRACK run beside its SEG files, atomically.
+
+    Two tables in the TRACK table format, ``tip_trajectories.npz`` and
+    ``basis_trajectories.npz`` (rows ``[track_id, frame, row, column]``), with
+    the frame numbers of the input movie. Pixels and frames: nothing here is
+    calibrated to micrometres or seconds, and the small manifest says so.
+    """
+    from branch.track import write_track_table
+
+    staged = StagedOutput(output_directory, overwrite=overwrite)
+    with staged as directory:
+        frame_indices = getattr(getattr(track_result, "metadata", None), "frame_indices", None)
+        tables: Dict[str, Any] = {}
+        for kind, filename in (
+            ("tip", TOT_TIP_TRAJECTORIES_FILENAME),
+            ("basis", TOT_BASIS_TRAJECTORIES_FILENAME),
+        ):
+            table = absolute_track_table(track_result.track_table(kind), frame_indices, frame_offset)
+            write_track_table(directory / filename, table)
+            tables[kind] = {
+                "file": filename,
+                "rows": int(table.shape[0]),
+                "sha256": sha256_file(directory / filename),
+            }
+        payload = {
+            "schema_version": SEG_TRACK_TABLES_SCHEMA,
+            "tables": tables,
+            "columns": ["track_id", "frame", "row", "column"],
+            "frame_numbers": "frames of the input movie",
+            "units": "pixels and frames; not calibrated to micrometres or seconds",
+        }
+        with open(directory / SEG_TRACK_TABLES_MANIFEST, "w", encoding="utf-8", newline="\n") as stream:
             json.dump(payload, stream, sort_keys=True, indent=2, allow_nan=False)
             stream.write("\n")
         return staged.publish()
@@ -2464,15 +2563,60 @@ def save_tot_run(
 # --------------------------------------------------------------------------
 
 
+class WorkerFailure(Exception):
+    """Carries a ``RuntimeError`` out of a generator worker, so that the dock hears of it.
+
+    napari's thread workers come from superqt, whose generator worker takes *any*
+    ``RuntimeError`` raised by the generator for the sign of a deleted Qt object:
+    it prints a warning and emits neither ``errored`` nor ``finished``. The dock
+    then stays "running" for ever, with no message. Every failure of PyTorch on a
+    card is a ``RuntimeError`` (out of memory, no kernel for the card), and so is
+    :class:`SegTrackStageError`; measured under Linux on 2026-12-14, an
+    out-of-memory error left the SEG dock at 0% for twenty minutes. Wrapped in
+    this class, which is not a ``RuntimeError``, the failure is delivered like any
+    other; :func:`worker_error` gives the handler the original exception back.
+    """
+
+    def __init__(self, cause: BaseException) -> None:
+        self.cause = cause
+        super().__init__(f"{type(cause).__name__}: {cause}")
+
+
+def carrying_runtime_errors(function: Callable[..., Any]) -> Callable[..., Any]:
+    """Make a generator function raise :class:`WorkerFailure` in place of a ``RuntimeError``.
+
+    Progress records, values sent in and the returned result pass through
+    unchanged. A function that is not a generator is returned as it is: superqt
+    delivers its errors properly.
+    """
+    if not inspect.isgeneratorfunction(function):
+        return function
+
+    @functools.wraps(function)
+    def carrying(*args: Any, **kwargs: Any) -> Any:
+        try:
+            return (yield from function(*args, **kwargs))
+        except RuntimeError as exc:
+            raise WorkerFailure(exc) from exc
+
+    return carrying
+
+
+def worker_error(exc: BaseException) -> BaseException:
+    """The exception a worker really raised: first line of every ``errored`` handler of a generator worker."""
+    return exc.cause if isinstance(exc, WorkerFailure) else exc
+
+
 def as_thread_worker(function: Callable[..., Any], **kwargs: Any) -> Callable[..., Any]:
-    """Wrap a generator function with napari's ``thread_worker``, lazily.
+    """Wrap a function or a generator function with napari's ``thread_worker``, lazily.
 
     Imported at call time so this module stays usable -- and testable -- in an
-    environment without napari installed.
+    environment without napari installed. A generator's ``RuntimeError`` is
+    carried out as a :class:`WorkerFailure`; see there why.
     """
     from napari.qt.threading import thread_worker
 
-    return thread_worker(function, **kwargs)
+    return thread_worker(carrying_runtime_errors(function), **kwargs)
 
 
 def napari_available() -> bool:

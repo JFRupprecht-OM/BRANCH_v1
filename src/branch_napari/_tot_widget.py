@@ -34,6 +34,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from . import _qt
+from ._core import register_models_listener
 from ._core import (
     AGE_COLORMAP_NAME,
     AGE_TEMPORAL_HISTORY,
@@ -86,6 +87,7 @@ from ._worker import (
     TotProgress,
     TotRunResult,
     as_thread_worker,
+    worker_error,
     load_tot_models_for_plugin,
     save_tot_run,
     tot_inference_steps,
@@ -200,6 +202,11 @@ class TotInferenceWidget(_qt.QWidget):
         self._result_range: Optional[FrameRange] = None
         self._pending_range: Optional[FrameRange] = None
         self._pending_stages: Tuple[str, ...] = ()
+        # The device of the run in flight and of the visible result, read once at run
+        # start, and a run that waits for the models to reload (CPU retry).
+        self._pending_device: Optional[str] = None
+        self._result_device: Optional[str] = None
+        self._run_after_load = False
         self._stage_state: Dict[str, str] = {}
         self._memory: Optional[MemoryEstimate] = None
         self._disk: Optional[DiskEstimate] = None
@@ -212,7 +219,7 @@ class TotInferenceWidget(_qt.QWidget):
             # Add the default movie layer before the dock constructor returns;
             # model loading remains asynchronous.
             self._load_default_example()
-            _qt.QTimer.singleShot(0, self._start_models_load)
+            _qt.QTimer.singleShot(0, self._load_default_models)
 
     # ---------------------------------------------------------------- build
 
@@ -309,6 +316,12 @@ class TotInferenceWidget(_qt.QWidget):
         layout.addWidget(self._checkpoint_label)
         self._relation_alert = _qt.RelationAlert()
         layout.addWidget(self._relation_alert)
+        # The device and its check live under Advanced; its sentence comes up
+        # here only when it is a warning.
+        self._device = _qt.device_selector(available_devices())
+        self._device.resolved.connect(self._on_device_changed)
+        self._device.cpu_retry_requested.connect(self._on_cpu_retry)
+        layout.addWidget(self._device.alert)
 
         self._controls = _qt.RunControls()
         run_tooltip = (
@@ -320,6 +333,10 @@ class TotInferenceWidget(_qt.QWidget):
         self._controls._run.setToolTip(run_tooltip)
         self._controls.run_requested.connect(self._on_run)
         self._controls.cancel_requested.connect(self._on_cancel)
+        # Hidden until a model is found missing; any dock's dialog reloads every open dock.
+        self._get_models = _qt.get_models_button(self)
+        layout.addWidget(self._get_models)
+        register_models_listener(self._on_models_installed)
         layout.addWidget(self._controls)
         # Which stage is running, from the first run on.
         self._stage_status = _qt.wrapped_label()
@@ -339,15 +356,15 @@ class TotInferenceWidget(_qt.QWidget):
         self._training_relation = _qt.TrainingRelationBox(title="")
 
         advanced_form = _qt.compact_form_layout()
-        self._device = _qt.device_selector(available_devices())
         _qt.add_form_row(
             advanced_form,
             "Inference device",
             self._device,
-            "Run SEG, BUD and AGE on CUDA when available, or on CPU for compatibility. "
-            "Changing it reloads the BUD and AGE models.",
+            "Automatic uses the graphics card when it computes with a PyTorch build BRANCH was "
+            "measured with, and the CPU otherwise. CPU and GPU force one or the other. "
+            "Changing the device reloads the BUD and AGE models.",
         )
-        self._device.currentTextChanged.connect(lambda _: self._on_device_changed())
+        advanced_form.addRow(self._device.note)  # directly under the choice it explains
         self._interval = _qt.QDoubleSpinBox()
         self._interval.setRange(0.0, 100000.0)
         self._interval.setDecimals(3)
@@ -389,6 +406,10 @@ class TotInferenceWidget(_qt.QWidget):
         advanced_layout.addWidget(self._training_relation)
         advanced_layout.addLayout(advanced_form)
         advanced_layout.addWidget(self._output_label)
+        self._change_output = _qt.change_results_button()
+        self._change_output.clicked.connect(self._on_change_output)
+        advanced_layout.addWidget(self._change_output)
+        advanced_layout.addWidget(self._device.diagnostics_button)
         self._advanced = _qt.CollapsibleSection(
             "Advanced configuration",
             "Model retry, relation to the training data, inference device, calibration, and the "
@@ -447,9 +468,13 @@ class TotInferenceWidget(_qt.QWidget):
 
         self._errors = _qt.ErrorPanel()
         layout.addWidget(self._errors)
+        layout.addWidget(self._device.retry_button)
         # Where the results were saved, at the very bottom of the dock, under
         # the run's summary (owner requests, 2026-10-30).
         self._saved_note = _qt.saved_note_label()
+        # Above the saved line, which stays the dock's last line.
+        self._open_results = _qt.OpenResultsButton(self._saved_note)
+        layout.addWidget(self._open_results)
         layout.addWidget(self._saved_note)
         layout.addStretch(1)
         self.setLayout(layout)
@@ -546,11 +571,13 @@ class TotInferenceWidget(_qt.QWidget):
         example = resolve_tot_example()
         self._populate_clip_selector()
         if not example.available:
-            self._controls.set_status(f"TOT example unavailable: {example.reason}")
+            # No example data is the normal state of a fresh install, not an error.
+            self._controls.set_status("Choose a movie with Browse...")
+            self._controls._status.setToolTip(f"No example movie is installed: {example.reason}")
             self._refresh_gate()
             return
         try:
-            self._set_input(Path(example.path))
+            self._set_input(Path(example.path), time_axis_known=True)
         except (OSError, ValueError) as exc:
             self._errors.show_exception(exc)
 
@@ -561,7 +588,7 @@ class TotInferenceWidget(_qt.QWidget):
         chosen = self._clips[index].path
         self._errors.clear()
         try:
-            self._set_input(Path(chosen))
+            self._set_input(Path(chosen), time_axis_known=True)
         except (OSError, ValueError) as exc:
             self._errors.show_exception(exc)
 
@@ -577,7 +604,7 @@ class TotInferenceWidget(_qt.QWidget):
 
     # --------------------------------------------------------------- input
 
-    def _set_input(self, path: Path) -> None:
+    def _set_input(self, path: Path, *, time_axis_known: bool = False) -> None:
         channels = load_movie_channels(path)
         array = channels.membrane
         self._detected_axes = channels.membrane_axes
@@ -616,7 +643,7 @@ class TotInferenceWidget(_qt.QWidget):
         # custom range typed for the previous movie.
         self._reset_frame_range(verdict)
         self._axis_assertion.setVisible(verdict.requires_axis_assertion)
-        self._axis_assertion.setChecked(True)
+        self._axis_assertion.setChecked(time_axis_known or not verdict.requires_axis_assertion)
         self._input_layer_names = set(
             add_movie_channel_layers(
                 self._add_image_layer,
@@ -743,6 +770,10 @@ class TotInferenceWidget(_qt.QWidget):
             return
         self._set_relation(seg_training_warning_for(self._input_path))
 
+    def _on_change_output(self) -> None:
+        if _qt.change_results_folder(self, self._errors):
+            self._update_output_label()
+
     def _update_output_label(self) -> None:
         self._output_root = None
         self._output_problem = None
@@ -764,10 +795,17 @@ class TotInferenceWidget(_qt.QWidget):
 
     # --------------------------------------------------------------- models
 
+    def _load_default_models(self) -> None:
+        # BUD and AGE load on the device, so the models wait for the check of the
+        # card (a few seconds, once per napari session, off the interface thread).
+        self._device.when_known(self._start_models_load)
+        self._refresh_gate()
+
     def _start_models_load(self) -> None:
         if self._models_worker is not None:
             self._controls.set_status("The canonical models are already loading.")
             return
+        self._get_models.hide()
         self._models_load_id += 1
         load_id = self._models_load_id
         self._run_id += 1
@@ -783,7 +821,7 @@ class TotInferenceWidget(_qt.QWidget):
             f"To install a missing model, {MODEL_INSTALL_INSTRUCTION}."
         )
         worker = as_thread_worker(load_tot_models_for_plugin)(
-            device=self._device.currentText(),
+            device=self._device.load_device(),
         )
         self._models_worker = worker
         worker.returned.connect(
@@ -798,16 +836,36 @@ class TotInferenceWidget(_qt.QWidget):
         self._refresh_gate()
         worker.start()
 
+    def _on_models_installed(self) -> None:
+        """Some dock's Get models dialog installed models: load the ones missing here."""
+        incomplete = self._models is None or bool(self._models.errors)
+        if incomplete and self._models_worker is None and self._worker is None:
+            self._on_retry_models()
+
     def _on_retry_models(self) -> None:
         self._errors.clear()
         self._start_models_load()
 
     def _on_device_changed(self) -> None:
-        """BUD and AGE load on the device, so a new device means new models."""
+        """Another device was chosen, or the check of the card ended.
+
+        BUD and AGE load on the device, so a new device means new models.
+        """
+        self._refresh_gate()
+        choice = self._device.choice_if_known()
+        if choice is None or choice.device is None:
+            return
         if self._worker is not None or self._models_worker is not None:
             return
-        if self._models is not None:
+        if self._models is not None and choice.device != str(self._models.device):
             self._start_models_load()
+
+    def _on_cpu_retry(self) -> None:
+        """The device is now the CPU and the models reload there: run once they are loaded."""
+        if self._models_worker is not None:
+            self._run_after_load = True
+        else:
+            self._on_run()
 
     def _model_line(self, models: TotModelLoad) -> str:
         if not models.errors:
@@ -825,7 +883,7 @@ class TotInferenceWidget(_qt.QWidget):
             text += ", ".join(loaded) + " loaded. "
         return (
             text + f"<b>Not installed</b> — {missing}. To install them, "
-            f"{MODEL_INSTALL_INSTRUCTION_HTML}, then retry under Advanced configuration."
+            f"{MODEL_INSTALL_INSTRUCTION_HTML}."
         )
 
     def _on_models_loaded(self, payload: TotModelLoad, load_id: int) -> None:
@@ -833,6 +891,7 @@ class TotInferenceWidget(_qt.QWidget):
             return
         self._models = payload
         self._checkpoint_label.setText(self._model_line(payload))
+        self._get_models.setVisible(bool(payload.errors))
         paths = []
         if payload.seg is not None:
             paths.extend([f"Membrane: {payload.seg.membrane.path}", f"Soma: {payload.seg.soma.path}"])
@@ -855,8 +914,9 @@ class TotInferenceWidget(_qt.QWidget):
         self._models = None
         self._checkpoint_label.setText(
             "<b>Models unavailable.</b> To install them, "
-            f"{MODEL_INSTALL_INSTRUCTION_HTML}, then retry under Advanced configuration."
+            f"{MODEL_INSTALL_INSTRUCTION_HTML}."
         )
+        self._get_models.show()
         self._errors.show_message(f"{exc}\n\n{MODEL_INSTALL_STEPS}")
 
     def _on_models_load_finished(self, load_id: int) -> None:
@@ -867,10 +927,15 @@ class TotInferenceWidget(_qt.QWidget):
         self._refresh_gate()
         if self._models is not None and not self._controls._blocked_reason:
             self._controls.set_status("Ready for inference.")
+        run_now, self._run_after_load = self._run_after_load, False
+        if run_now and self._models is not None:
+            self._on_run()  # the CPU retry that waited for this reload
 
     # ---------------------------------------------------------------- gate
 
     def _refresh_gate(self) -> None:
+        # The device is read once per run and per load, so it cannot change under either.
+        self._device.setEnabled(self._worker is None and self._models_worker is None)
         reason = ""
         stages = self._stages()
         if self._worker is not None:
@@ -888,6 +953,8 @@ class TotInferenceWidget(_qt.QWidget):
                 reason = "Tick at least one stage to run."
             elif not self._frame_range().accepted:
                 reason = self._frame_range().reason
+            elif self._device.blocked_reason():
+                reason = self._device.blocked_reason()
             elif self._models_worker is not None:
                 reason = "Loading the canonical SEG, BUD and AGE models in the background..."
             elif self._models is None:
@@ -958,6 +1025,12 @@ class TotInferenceWidget(_qt.QWidget):
             if not _qt.confirm(self, "Large run", self._memory.message):
                 return
         self._errors.clear()
+        self._device.withdraw_cpu_retry()
+        # Read once: the worker and the manifest both get this value.
+        choice = self._device.choice()
+        if choice.device is None:
+            self._errors.show_message(choice.reason)
+            return
         movie_name = self._movie_layer_name or movie_name_for_path(self._input_path)
         automatic_output: Optional[Path] = None
         if self._auto_save.isChecked() and self._input_path is not None:
@@ -976,6 +1049,7 @@ class TotInferenceWidget(_qt.QWidget):
         self._run_settled = False
         self._pending_range = selected
         self._pending_stages = stages
+        self._pending_device = choice.device
         self._automatic_output = (
             (self._run_id, automatic_output) if automatic_output is not None else None
         )
@@ -1006,7 +1080,7 @@ class TotInferenceWidget(_qt.QWidget):
             frame_interval_s=interval,
             pixel_size_um=pixel,
             input_sha256=digest,
-            device=self._device.currentText(),
+            device=choice.device,
             run_id=self._run_id,
             token=self._token,
         )
@@ -1050,6 +1124,7 @@ class TotInferenceWidget(_qt.QWidget):
         self._run_settled = True
         self._result = payload
         self._result_range = self._pending_range
+        self._result_device = self._pending_device
         if self._input_path is not None:
             self._input_sha256 = (self._input_path, payload.input_sha256)
         for stage in list(self._pending_stages) + [_RENDER]:
@@ -1133,6 +1208,7 @@ class TotInferenceWidget(_qt.QWidget):
         if run_id is not None and run_id != self._run_id:
             return
         self._run_settled = True
+        exc = worker_error(exc)
         if isinstance(exc, TotInferenceCancelled) or self._token.cancelled:
             self._on_aborted(run_id)
             return
@@ -1143,6 +1219,8 @@ class TotInferenceWidget(_qt.QWidget):
         # Not "<STAGE> failed": RunControls clears a status that starts with a
         # module name once the gate opens again, and this one must stay.
         self._controls.reset(f"Failed at {stage} — nothing was written.")
+        if self._pending_device == "cuda" and stage != "TRACK":  # TRACK computes on the CPU
+            self._device.offer_cpu_retry()
 
     def _on_aborted(self, run_id: Optional[int] = None) -> None:
         if run_id is not None and run_id != self._run_id:
@@ -1421,7 +1499,7 @@ class TotInferenceWidget(_qt.QWidget):
             input_path=self._input_path,
             movie_name=self._movie_layer_name or movie_name_for_path(self._input_path),
             frames_available=0 if self._frames is None else int(self._frames.shape[0]),
-            device=self._device.currentText(),
+            device=self._result_device or self._device.load_device(),
             overwrite=False,
         )
         self._save_worker = worker
@@ -1444,6 +1522,7 @@ class TotInferenceWidget(_qt.QWidget):
             return
         prefix = "Analysis and image output automatically saved" if automatic else "Saved"
         self._set_saved_note(f"{prefix} to {written}")
+        self._open_results.set_folder(written)
 
     def _on_save_error(self, exc: BaseException, run_id: int, automatic: bool) -> None:
         self._errors.show_exception(exc)

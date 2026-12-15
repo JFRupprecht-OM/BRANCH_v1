@@ -103,24 +103,42 @@ class ModelInstallRouteTests(unittest.TestCase):
         self.assertEqual(url.hostname, "zenodo.org")
         self.assertEqual(url.path, f"/records/23762033/files/{name}")
         self.assertEqual(url.query, "download=1")
-        self.assertEqual(worker.MODEL_INSTALL_COMMAND,
-                         f"python -m branch.models import-snapshot {name}")
-        self.assertIn(f"-o {name} ", worker.MODEL_DOWNLOAD_COMMAND)
-        self.assertIn(f'"{worker.MODEL_SNAPSHOT_URL}"', worker.MODEL_DOWNLOAD_COMMAND)
+        # The docks send people to their own button, not to a terminal; the one
+        # command they still name is the route for a session without the plugin.
+        self.assertEqual(worker.MODEL_INSTALL_COMMAND, "python -m branch.models download-snapshot")
+        self.assertEqual(urlsplit(worker.MODEL_RECORD_URL).path, "/records/23762033")
         for text in (worker.MODEL_INSTALL_INSTRUCTION, worker.MODEL_INSTALL_INSTRUCTION_HTML,
                      worker.MODEL_INSTALL_STEPS):
             with self.subTest(text=text[:40]):
-                self.assertIn(worker.MODEL_INSTALL_COMMAND, text)
-                self.assertIn(worker.MODEL_SNAPSHOT_URL, text)
+                self.assertIn(worker.GET_MODELS_BUTTON_TEXT, text)
                 self.assertNotIn("branch.models fetch", text)
+                self.assertNotIn("curl", text)
+        self.assertIn(worker.MODEL_RECORD_URL, worker.MODEL_INSTALL_INSTRUCTION_HTML)
+        self.assertIn(worker.MODEL_INSTALL_COMMAND, worker.MODEL_INSTALL_STEPS)
 
-    def test_the_readme_gives_the_same_two_commands(self) -> None:
+    def test_the_archive_is_the_one_the_downloader_pins(self) -> None:
+        from branch.locations import MODEL_SNAPSHOT
+        from branch_napari import _worker as worker
+
+        self.assertEqual(worker.MODEL_SNAPSHOT_FILENAME, MODEL_SNAPSHOT.filename)
+        self.assertEqual(worker.MODEL_SNAPSHOT_URL, MODEL_SNAPSHOT.url)
+        self.assertEqual(worker.MODEL_RECORD_URL, MODEL_SNAPSHOT.record_url)
+
+    def test_importing_the_worker_layer_does_not_import_pytorch(self) -> None:
+        import subprocess
+        import sys
+
+        code = "import sys, branch_napari._worker; print('torch' in sys.modules, 'branch.models' in sys.modules)"
+        done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.strip(), "False False")
+
+    def test_the_readme_names_the_same_archive(self) -> None:
         from branch_napari import _worker as worker
 
         root = Path(__file__).resolve().parents[2]
         readme = (root / "README.md").read_text(encoding="utf-8")
-        self.assertIn(worker.MODEL_DOWNLOAD_COMMAND, readme)
-        self.assertIn(worker.MODEL_INSTALL_COMMAND, readme)
+        self.assertIn(worker.MODEL_SNAPSHOT_FILENAME, readme)
 
     def test_the_zip_is_the_one_the_zenodo_handoff_records(self) -> None:
         from branch_napari import _worker as worker

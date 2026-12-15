@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 from typing import Optional, Union
 
+from branch.locations import default_data_root
+
 from .artifact import ArtifactLimits, VerifiedArtifact, inspect_artifact
 from .errors import RegistryError
 from .registry import ModelRegistry, RegistryEntry, load_registry
@@ -29,7 +31,8 @@ def model_root(explicit: Optional[PathLike] = None) -> Path:
     data_root = os.environ.get("VALIDATION_DATA_ROOT")
     if data_root:
         return (Path(data_root).expanduser().resolve() / "models").resolve()
-    return (Path(__file__).resolve().parents[3] / "data" / "models").resolve()
+    # <checkout>/data/models in a checkout, ~/BRANCH/models for an installed package.
+    return (default_data_root() / "models").resolve()
 
 
 def cache_directory(entry: RegistryEntry, root: Optional[PathLike] = None) -> Path:
@@ -69,10 +72,10 @@ def resolve_cached_artifact(
     path = cached_artifact_path(entry, root)
     if not path.is_file():
         raise RegistryError(
-            f"Artifact {entry.artifact_id!r} is not cached at {path}; download the models "
-            "ZIP of the Zenodo record (https://doi.org/10.5281/zenodo.23762033) and install "
-            "it with `python -m branch.models import-snapshot "
-            "<zenodo_branch_models_<date>_<sha8>.zip>`"
+            f"Artifact {entry.artifact_id!r} is not cached at {path}; install the models of "
+            "the Zenodo record (https://doi.org/10.5281/zenodo.23762033) with "
+            "`python -m branch.models download-snapshot`, or with Get models... in the napari "
+            "plugin"
         )
     verified = inspect_artifact(
         path,

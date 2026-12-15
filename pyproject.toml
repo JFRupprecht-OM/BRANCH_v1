@@ -1,14 +1,27 @@
 [build-system]
-requires = ["setuptools>=40.8"]
+# 77 is the first setuptools that reads the licence as an SPDX expression (below).
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "branch-method"
 version = "1.0.0"
 description = "Conservative, modular implementation of the BRANCH method"
-# The canonical environment pins Python 3.10 and tests/shared/test_environment.py
-# asserts it, so the previous ">=3.8" was never true of a supported install.
-requires-python = ">=3.10"
+# The page shown by the package index. A file of its own, with absolute links:
+# the repository's README.md links to files beside it, which an index page does
+# not have. tests/shared/test_resources.py keeps its facts in step with the code.
+readme = {file = "packaging/pypi/README.md", content-type = "text/markdown"}
+# Owner decisions of 2026-12-15: the code is under the MIT licence of the
+# repository's LICENSE file (the pretrained models, CC BY-NC 4.0, are not in the
+# package); the author line names no person and carries no e-mail address.
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "The BRANCH authors"}]
+# Python 3.10 is the only interpreter BRANCH was validated on: the canonical
+# environment pins it and tests/shared/test_environment.py asserts it. The upper
+# bound makes pip refuse another interpreter with a clear message instead of
+# installing where nothing was tested (owner decision D3, 2026-12-14).
+requires-python = ">=3.10,<3.11"
 dependencies = [
     # The array and image libraries are pinned exactly, to the versions every
     # packaged regression value was produced and validated with. Thinning and
@@ -21,10 +34,17 @@ dependencies = [
     "scipy==1.11.4",
     "scikit-image==0.22.0",
     "tifffile==2024.9.20",
-    # torch and torchvision are not pinned here, because the right build
-    # depends on the GPU. environment.yml pins the reference versions.
-    "torch",
-    "torchvision",
+    # torch and torchvision are bounded, not pinned, because the right build
+    # depends on the GPU. The range covers the versions BRANCH was run with: the
+    # reference 2.5.1 (pinned in environment.yml), 2.13.0 (the conda-forge build
+    # for recent cards) and 2.14.1 (the README line for Blackwell cards). It
+    # stops an untested later release (owner decision D3, 2026-12-14).
+    # torchvision stops at 0.29.1, the newest version BRANCH was run with: left
+    # at <0.30, a plain pip install of 2026-12-14 selected 0.29.2 (owner's
+    # delegated decision of that day). It also keeps torch at 2.14.1, which
+    # torchvision 0.29.1 requires exactly.
+    "torch>=2.5.1,<2.15",
+    "torchvision>=0.20.1,<=0.29.1",
     "safetensors==0.8.0",
     # branch.track builds a NetworkX graph per frame from a skan path
     # decomposition of the skeleton, then solves frame-to-frame assignment with
@@ -81,6 +101,12 @@ napari = [
     "PyQt5>=5.15",
     "scipy==1.11.4",
 ]
+
+[project.urls]
+Repository = "https://github.com/JFRupprecht-OM/BRANCH_v1"
+Issues = "https://github.com/JFRupprecht-OM/BRANCH_v1/issues"
+Preprint = "https://doi.org/10.64898/2026.12.11.773244"
+"Models and data" = "https://doi.org/10.5281/zenodo.23762033"
 
 [project.entry-points."napari.manifest"]
 branch-method = "branch_napari:napari.yaml"

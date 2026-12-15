@@ -17,7 +17,7 @@ import numpy as np
 from skimage import morphology
 import torch
 
-from branch.shared.paths import DataPathError, repository_root, resolve_dataset
+from branch.shared.paths import DataPathError, require_checkout, resolve_dataset
 from branch.shared.tiff import read_tiff, write_tiff
 from .checkpoints import load_checkpoint
 from .data import inspect_paired_dataset, preprocess_pair
@@ -70,7 +70,7 @@ def aggregate_tree_hash(root: Path) -> dict:
 def _git(*arguments: str) -> str:
     result = subprocess.run(
         ["git", *arguments],
-        cwd=str(repository_root()),
+        cwd=str(require_checkout("SEG retraining")),
         check=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -84,7 +84,7 @@ def _require_committed_implementation() -> str:
     for relative in REQUIRED_COMMITTED_PATHS:
         result = subprocess.run(
             ["git", "ls-files", "--error-unmatch", relative],
-            cwd=str(repository_root()),
+            cwd=str(require_checkout("SEG retraining")),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )

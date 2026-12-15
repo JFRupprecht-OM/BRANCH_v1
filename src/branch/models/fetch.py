@@ -242,8 +242,8 @@ def fetch_artifact(
         raise FetchError(
             f"Artifact {entry.artifact_id!r} has no approved remote publication endpoint; "
             "fetch is owner-blocked until a reviewed HTTPS URL and credential policy are registered; "
-            "install the models from the Zenodo snapshot ZIP instead: "
-            "python -m branch.models import-snapshot <zenodo_branch_models_<date>_<sha8>.zip>"
+            "install the models from the Zenodo snapshot instead: "
+            "python -m branch.models download-snapshot (or import-snapshot <zip> for a ZIP you already have)"
         )
     effective_limits = limits or ArtifactLimits(maximum_total_bytes=entry.byte_size)
     root_path = model_root(root)

@@ -17,7 +17,7 @@ import numpy as np
 import tifffile
 import torch
 
-from branch.shared.paths import repository_root, resolve_dataset, resolve_output
+from branch.shared.paths import require_checkout, resolve_dataset, resolve_output
 from .checkpoints import load_bud_checkpoint, read_bud_checkpoint
 from .config import BudConfig, load_config
 from .contracts import SequenceMetadata
@@ -248,7 +248,7 @@ def capture_campaign_metadata(
     historical_root: Path,
     device: str,
 ) -> Dict[str, Any]:
-    repo = repository_root()
+    repo = require_checkout("The BUD campaign")
     source_paths = sorted((repo / "src" / "branch" / "bud").glob("*.py"))
     source_paths.append(repo / "config" / "bud" / "exploratory_7gpu_hours_v1.json")
     source_hashes = {
@@ -674,7 +674,7 @@ def run_campaign(
     source_config = (
         Path(config_path).expanduser().resolve()
         if config_path is not None
-        else repository_root() / "config" / "bud" / "exploratory_7gpu_hours_v1.json"
+        else require_checkout("The BUD campaign") / "config" / "bud" / "exploratory_7gpu_hours_v1.json"
     )
     records, splits, base_config, preflight = prepare_campaign_inputs(
         training_root, experiment, source_config

@@ -1,0 +1,134 @@
+# Local candidate recipe for the standard (Conda) profile of BRANCH.
+#
+# One feedstock, two outputs, so that no second package installs the same files:
+#   branch-method         the code (import names branch and branch_napari)
+#   branch-method-napari  no files; pulls the tested GUI profile
+#
+# The source is the released source archive. For a local build, give the archive
+# built from the checkout:
+#   BRANCH_SDIST_URL=file:///<path>/branch_method-1.0.0.tar.gz
+#   BRANCH_SDIST_SHA256=<sha256 of that file>
+#
+# The versions below repeat pyproject.toml; tests/shared/test_resources.py checks
+# that they agree. Not submitted anywhere: publication is the owner's decision.
+#
+# Both outputs hold no compiled code, but they are built once per system (Windows,
+# Linux, macOS), each build carrying the virtual package of its system. The reason
+# is the PyTorch variant: the one whose outputs were compared with the reference
+# is the "mkl" one, which exists for Windows and 64-bit Linux and not for Apple
+# Silicon, and a package can name a different requirement per system only through
+# one build per system (conda-forge's pattern for platform-independent packages
+# with system-specific requirements; a feedstock asks for it with noarch_platforms).
+
+{% set version = "1.0.0" %}
+
+package:
+  name: branch-method-split
+  version: {{ version }}
+
+source:
+  url: {{ environ.get("BRANCH_SDIST_URL", "https://pypi.org/packages/source/b/branch-method/branch_method-" ~ version ~ ".tar.gz") }}
+  sha256: {{ environ.get("BRANCH_SDIST_SHA256", "0000000000000000000000000000000000000000000000000000000000000000") }}
+
+build:
+  number: 0
+
+outputs:
+  - name: branch-method
+    version: {{ version }}
+    build:
+      noarch: python
+      string: win_pyh{{ PKG_HASH }}_{{ PKG_BUILDNUM }}    # [win]
+      string: linux_pyh{{ PKG_HASH }}_{{ PKG_BUILDNUM }}  # [linux]
+      string: osx_pyh{{ PKG_HASH }}_{{ PKG_BUILDNUM }}    # [osx]
+      script: python -m pip install . --no-deps --no-build-isolation -vv
+    requirements:
+      host:
+        - python 3.10.*
+        - pip
+        - setuptools
+      run:
+        - __win    # [win]
+        - __linux  # [linux]
+        - __osx    # [osx]
+        - python >=3.10,<3.11
+        # The validated scientific stack, exactly as in pyproject.toml.
+        - numpy ==1.26.4
+        - scipy ==1.11.4
+        - scikit-image ==0.22.0
+        - tifffile ==2024.9.20
+        - networkx ==3.4.2
+        - skan ==0.13.1
+        - numba ==0.66.0
+        - llvmlite ==0.48.0
+        - safetensors ==0.8.0
+        # One exact PyTorch version, inside the range of pyproject.toml (owner
+        # decision of 2026-12-14). A range does not work here: given
+        # >=2.5.1,<2.15 the solver installed 2.10.0, which BRANCH was never run
+        # with. 2.13.0 is the version run in milestone M1 on the Windows Quadro
+        # and on the Linux Blackwell. The variant (CPU or CUDA) is left to the
+        # solver, which chooses from the driver it sees.
+        #
+        # The "mkl" variant is named where it exists (owner decision of
+        # 2026-12-14). Left to itself, the Linux solver gave the "generic" variant
+        # with an OpenBLAS of 2023 to a person typing the single install command,
+        # while the build whose outputs were compared is the mkl one. Apple
+        # Silicon has only the generic variant.
+        - pytorch 2.13.0 *mkl*  # [win or linux64]
+        - pytorch 2.13.0.*      # [not (win or linux64)]
+        - torchvision 0.28.0.*
+    test:
+      imports:
+        - branch
+        - branch.locations
+        - branch_napari
+      commands:
+        - python -m branch.models list
+        - python -m branch.seg --help
+        - python -m branch.bud --help
+        - python -m branch.age --help
+        - python -m branch.track --help
+        - python -m branch.cut --help
+        - python -c "from branch.locations import checkout_root, resource_path; assert checkout_root() is None; assert resource_path('model_registry.json').is_file()"
+    about:
+      home: https://github.com/JFRupprecht-OM/BRANCH_v1
+      license: MIT
+      license_file: LICENSE
+      summary: Conservative, modular implementation of the BRANCH method
+
+  - name: branch-method-napari
+    version: {{ version }}
+    build:
+      noarch: generic
+      string: win_{{ PKG_BUILDNUM }}    # [win]
+      string: linux_{{ PKG_BUILDNUM }}  # [linux]
+      string: osx_{{ PKG_BUILDNUM }}    # [osx]
+    requirements:
+      run:
+        - __win    # [win]
+        - __linux  # [linux]
+        - __osx    # [osx]
+        - {{ pin_subpackage("branch-method", exact=True) }}
+        # PyTorch again, although branch-method requires it already. This output is
+        # the one a person asks for, and solvers choose the CUDA build reliably only
+        # for a direct requirement of what was asked: with the line in branch-method
+        # alone, a Linux machine with a card received the CPU build (measured
+        # 2026-12-14; conda-build's own test environment of this output did too).
+        - pytorch 2.13.0 *mkl*  # [win or linux64]
+        - pytorch 2.13.0.*      # [not (win or linux64)]
+        # The tested GUI profile. conda-forge's napari brings no Qt binding.
+        - napari ==0.6.6
+        - pyqt >=5.15,<6
+    test:
+      commands:
+        - python -c "import npe2; m = npe2.PluginManager.instance(); m.discover(); assert len(m.get_manifest('branch-method').contributions.widgets) == 4"
+    about:
+      home: https://github.com/JFRupprecht-OM/BRANCH_v1
+      license: MIT
+      summary: BRANCH with its napari plugin and the tested GUI profile
+
+about:
+  home: https://github.com/JFRupprecht-OM/BRANCH_v1
+  license: MIT
+  license_file: LICENSE
+  summary: Conservative, modular implementation of the BRANCH method

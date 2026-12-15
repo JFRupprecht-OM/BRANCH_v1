@@ -188,34 +188,27 @@ a trained network, and BRANCH knows its four models by an alias: `seg-default`
 and `seg-soma-default` for SEG (the arbor and the soma), `bud-default` for BUD
 and `age-default` for AGE. TRACK and CUT need no model.
 
-**Step 1. Download the models.** One ZIP file of the
+**Step 1. Download and install the models.** One ZIP file of the
 [Zenodo record](#zenodo-record) holds the four models (2.4 GB). This command
-downloads it into the current folder:
+downloads it, checks it, installs the four models in the folder `data\models`
+of the checkout, then deletes the ZIP:
 
 ```powershell
-curl.exe -L --fail -o zenodo_branch_models_20261029_838a9345.zip "https://zenodo.org/records/23762033/files/zenodo_branch_models_20261029_838a9345.zip?download=1"
+python -m branch.models download-snapshot --remove-archive
 ```
 
-It shows its progress while it runs. `curl.exe` comes with Windows 10 and 11;
-on Linux or macOS, write `curl`. The download took three and a half minutes on
-the reference laptop's connection. If it stops before the end, type the
-command again with `-C -` after `curl.exe`: it resumes where it stopped. The
-file can also be downloaded from the page of the record, in a browser. Do not
-unzip it.
-
-**Step 2. Install them.** Give the path of the downloaded file:
-
-```powershell
-python -m branch.models import-snapshot zenodo_branch_models_20261029_838a9345.zip
-```
-
-This checks every file of the ZIP, then installs the four models in the
-folder `data\models` of the checkout. It prints one entry per model, each
+It shows its progress while it runs, then prints one entry per model, each
 with `"status": "installed"`; a model that is already installed is reported
-as `already_present`. It took 25 seconds on the reference laptop. The ZIP is
-no longer needed after that: you can delete it.
+as `already_present`. The download took three and a half minutes on the
+reference laptop's connection, and the installation 25 seconds. If the
+download stops before the end, type the command again: it resumes where it
+stopped.
 
-**Step 3. Check that it worked.**
+The file, `zenodo_branch_models_20261029_838a9345.zip`, can also be downloaded
+from the page of the record, in a browser. Do not unzip it; install it with
+`python -m branch.models import-snapshot` followed by its path.
+
+**Step 2. Check that it worked.**
 
 ```powershell
 python -m branch.models verify seg-default
@@ -243,12 +236,17 @@ skeleton. The second holds ten full-length movies: AGE reads 64 frames at a
 time, so 11 frames are too few for it. CUT has no packaged example: it needs
 the skeleton and the movie of one full-length recording.
 
-**Step 1. Download the ZIP.** The command is that of the models, with the name
-of the file in its two places. For the first ZIP:
+**Step 1. Download the ZIP.** This command downloads the first ZIP into the
+current folder; for the second, write its name in the two places:
 
 ```powershell
 curl.exe -L --fail -o zenodo_branch_data_bud_20261029_5c422c3a.zip "https://zenodo.org/records/23762033/files/zenodo_branch_data_bud_20261029_5c422c3a.zip?download=1"
 ```
+
+It shows its progress while it runs. `curl.exe` comes with Windows 10 and 11;
+on Linux or macOS, write `curl`. If the download stops before the end, type
+the command again with `-C -` after `curl.exe`: it resumes where it stopped.
+The file can also be downloaded from the page of the record, in a browser.
 
 **Step 2. Check the download.** A large download occasionally arrives
 incomplete. Run this command in PowerShell, with the path of your downloaded
@@ -261,7 +259,7 @@ Get-FileHash zenodo_branch_data_bud_20261029_5c422c3a.zip -Algorithm MD5
 Compare the code it prints with the one shown next to the file name on the
 Zenodo record page, after `md5:`. If the two are the same (upper or lower case
 does not matter), the download is complete; if they differ, download the file
-again. The models ZIP needs no such check: `import-snapshot` checks it.
+again. The models need no such check: their command checks its download.
 
 **Step 3. Unzip it, and move its data into the checkout.** The ZIP unpacks to
 one folder, `zenodo_branch_data_bud_20261029`, which holds a folder `data`.
@@ -300,11 +298,15 @@ napari
 `BRANCH.SEG + TRACK — Inference`. The widget opens with the 11-frame example
 movie already loaded, and loads its two models by itself. Above the **Run**
 button, a line reads "Ready for inference." If the **Model** line says that
-the models are not installed, go back to
-[Get the pretrained models](#get-the-pretrained-models).
+the models are not installed, press **Get models...** in the widget: it does
+what [Get the pretrained models](#get-the-pretrained-models) does.
 
 **Step 3. Press Run.** The **Frame range** is already `0-10`, the eleven
 frames of the example. A progress bar follows the run, and **Cancel** stops it.
+The widget computes on the graphics card when a test computation on it
+succeeds and the installed PyTorch build is one BRANCH was compared with;
+otherwise it computes on the processor and says why, in orange. **Advanced
+configuration** holds the choice (Automatic, CPU or GPU).
 
 **Step 4. Look at the result.** The results are added to the viewer as new
 layers over the movie; the time slider under the image goes through the
@@ -322,8 +324,9 @@ The three other widgets work the same way:
   branch age in viridis, branch bases as orange diamonds, tip track ids, and
   new branches as magenta outlines.
 
-The plugin performs no downloads, and every result comes from the same code as
-the command line. CUT has no widget: it runs from the command line.
+The plugin downloads nothing by itself: only **Get models...** does, when you
+press it. Every result comes from the same code as the command line. CUT has
+no widget: it runs from the command line.
 
 More: the [Napari operator guide](src/branch_napari/README.md), and the
 [reference](docs/BRANCH_REFERENCE.md#napari-widgets) for what each widget

@@ -5,14 +5,18 @@ from __future__ import annotations
 import argparse
 from importlib import import_module
 import json
+import sys
 from pathlib import Path
 from typing import Optional, Sequence
 
+from branch.locations import checkout_root
+
 from .cache import cached_artifact_path, model_root, resolve_cached_artifact
-from .errors import ModelArtifactError
+from .errors import FetchError, ModelArtifactError
 from .fetch import fetch_artifact
 from .importing import import_snapshot, imported_payload
 from .registry import load_registry
+from .snapshot import MODEL_SNAPSHOT, download_snapshot, install_snapshot, plan_snapshot
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -74,7 +78,45 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         help="install only this production alias; repeat for several (default: every model)",
     )
+    download_parser = subparsers.add_parser(
+        "download-snapshot",
+        help="download the published models archive from Zenodo, verify it and install the models",
+    )
+    download_parser.add_argument(
+        "--plan", action="store_true", help="only print what would be downloaded and installed"
+    )
+    download_parser.add_argument(
+        "--no-install", action="store_true", help="download and verify the archive, do not install the models"
+    )
+    download_parser.add_argument(
+        "--remove-archive", action="store_true", help="delete the archive once the models are installed"
+    )
     return parser
+
+
+def _plan_payload(plan) -> dict:
+    identity = plan.identity
+    return {
+        "archive": {
+            "filename": identity.filename,
+            "url": identity.url,
+            "record": identity.record_url,
+            "doi": identity.doi,
+            "license": identity.license_name,
+            "license_url": identity.license_url,
+            "byte_size": identity.byte_size,
+            "sha256": identity.sha256,
+        },
+        "model_root": str(plan.root),
+        "archive_path": str(plan.archive),
+        "archive_present": plan.archive_present,
+        "bytes_already_downloaded": plan.bytes_already_downloaded,
+        "bytes_to_download": plan.bytes_to_download,
+        "missing_models": list(plan.missing_aliases),
+        "bytes_to_install": plan.bytes_to_install,
+        "free_bytes": plan.free_bytes,
+        "enough_space": plan.enough_space,
+    }
 
 
 def _entry_payload(entry) -> dict:
@@ -117,6 +159,38 @@ def _run(args: argparse.Namespace) -> int:
         )
         print(json.dumps(imported_payload(results), sort_keys=True, indent=2))
         return 0
+    if args.command == "download-snapshot":
+        plan = plan_snapshot(args.model_root, registry_path=args.registry)
+        if args.plan:
+            print(json.dumps(_plan_payload(plan), indent=2))
+            return 0
+        if not plan.enough_space:
+            raise FetchError(
+                f"Not enough free space in {plan.root}: {plan.bytes_needed} bytes are needed "
+                f"and {plan.free_bytes} are free"
+            )
+        print(
+            f"Models of the BRANCH record {MODEL_SNAPSHOT.doi}, licence {MODEL_SNAPSHOT.license_name} "
+            f"({MODEL_SNAPSHOT.license_url}).",
+            file=sys.stderr,
+        )
+        reported = {"tenth": -1}
+
+        def progress(done: int, total: int) -> None:
+            tenth = done * 10 // total if total else 10
+            if tenth != reported["tenth"]:
+                reported["tenth"] = tenth
+                print(f"downloaded {done / 1e6:.0f} of {total / 1e6:.0f} MB", file=sys.stderr, flush=True)
+
+        archive = download_snapshot(args.model_root, progress=progress)
+        if args.no_install:
+            print(str(archive))
+            return 0
+        results = install_snapshot(archive, args.model_root, registry_path=args.registry)
+        if args.remove_archive:
+            archive.unlink(missing_ok=True)
+        print(json.dumps(imported_payload(results), sort_keys=True, indent=2))
+        return 0
     if args.command == "where":
         resolved, _ = resolve_cached_artifact(
             args.artifact_id,
@@ -127,10 +201,16 @@ def _run(args: argparse.Namespace) -> int:
         print(str(resolved.path))
         return 0
     if args.command == "validate":
+        # The release gate is a maintainer's command: its default authorization
+        # file lives in a checkout and is not shipped in the installed package.
+        checkout = checkout_root()
+        if args.conversion_authorization is None and checkout is None:
+            raise ModelArtifactError(
+                "validate needs --conversion-authorization outside a BRANCH source checkout: "
+                "config/model_conversion_authorization.json is not part of the installed package"
+            )
         default_authorization = (
-            Path(__file__).resolve().parents[3]
-            / "config"
-            / "model_conversion_authorization.json"
+            checkout / "config" / "model_conversion_authorization.json" if checkout is not None else None
         )
         release = import_module("branch.model_release")
         payload = release.run_release_validation(

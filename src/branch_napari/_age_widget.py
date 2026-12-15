@@ -38,6 +38,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from . import _qt
+from ._core import register_models_listener
 from ._core import (
     AGE_COLORMAP_NAME,
     AGE_DEFAULT_FRAME_WINDOW,
@@ -90,6 +91,7 @@ from ._worker import (
     CancellationToken,
     age_display_inference_steps,
     as_thread_worker,
+    worker_error,
     load_age_artifact_for_plugin,
     load_age_checkpoint_for_plugin,
     load_seg_artifact_for_plugin,
@@ -141,6 +143,12 @@ class AgeInferenceWidget(_qt.QWidget):
         self._result_range: Optional[FrameRange] = None
         self._pending_range: Optional[FrameRange] = None
         self._predictor: Optional[Any] = None
+        # The device the model was loaded on, how to load it again on another one, the
+        # device of the run in flight, and a run that waits for a reload (CPU retry).
+        self._loaded_device: Optional[str] = None
+        self._reload_model: Optional[Any] = None
+        self._pending_device: Optional[str] = None
+        self._run_after_load = False
         self._checkpoint_path: Optional[Path] = None
         self._checkpoint_payload: Dict[str, Any] = {}
         self._checkpoint_config: Optional[Any] = None
@@ -232,10 +240,20 @@ class AgeInferenceWidget(_qt.QWidget):
         layout.addWidget(self._checkpoint_label)
         self._relation_alert = _qt.RelationAlert()
         layout.addWidget(self._relation_alert)
+        # The device and its check live under Advanced; its sentence comes up
+        # here only when it is a warning.
+        self._device = _qt.device_selector(available_devices())
+        self._device.resolved.connect(self._on_device_resolved)
+        self._device.cpu_retry_requested.connect(self._on_cpu_retry)
+        layout.addWidget(self._device.alert)
 
         self._controls = _qt.RunControls()
         self._controls.run_requested.connect(self._on_run)
         self._controls.cancel_requested.connect(self._on_cancel)
+        # Hidden until a model is found missing; any dock's dialog reloads every open dock.
+        self._get_models = _qt.get_models_button(self)
+        layout.addWidget(self._get_models)
+        register_models_listener(self._on_models_installed)
         layout.addWidget(self._controls)
 
         # Advanced configuration: the model actions, the relation to the
@@ -263,13 +281,15 @@ class AgeInferenceWidget(_qt.QWidget):
         self._training_relation = _qt.TrainingRelationBox(title="")
 
         advanced_form = _qt.compact_form_layout()
-        self._device = _qt.device_selector(available_devices())
         _qt.add_form_row(
             advanced_form,
             "Inference device",
             self._device,
-            "Load and run the AGE model on CUDA when available, or on CPU for compatibility.",
+            "Automatic uses the graphics card when it computes with a PyTorch build BRANCH was "
+            "measured with, and the CPU otherwise. CPU and GPU force one or the other. "
+            "Changing the device reloads the AGE model.",
         )
+        advanced_form.addRow(self._device.note)  # directly under the choice it explains
         self._reverse = _qt.QCheckBox()
         self._reverse.setToolTip(
             "Also run the model on time-reversed frames to produce a reverse-survival field. "
@@ -381,6 +401,10 @@ class AgeInferenceWidget(_qt.QWidget):
         advanced_layout.addLayout(advanced_form)
         advanced_layout.addWidget(self._auto_save)
         advanced_layout.addWidget(self._output_label)
+        self._change_output = _qt.change_results_button()
+        self._change_output.clicked.connect(self._on_change_output)
+        advanced_layout.addWidget(self._change_output)
+        advanced_layout.addWidget(self._device.diagnostics_button)
         self._advanced = _qt.CollapsibleSection(
             "Advanced configuration",
             "Model choice, inference device, optional fields and tiling, "
@@ -443,11 +467,15 @@ class AgeInferenceWidget(_qt.QWidget):
 
         self._errors = _qt.ErrorPanel()
         layout.addWidget(self._errors)
+        layout.addWidget(self._device.retry_button)
         # The run's summary, then where it was saved: the last lines of the dock,
         # as in TOT (owner requests, 2026-10-30).
         self._summary = _qt.summary_label()
         layout.addWidget(self._summary)
         self._saved_note = _qt.saved_note_label()
+        # Above the saved line, which stays the dock's last line.
+        self._open_results = _qt.OpenResultsButton(self._saved_note)
+        layout.addWidget(self._open_results)
         layout.addWidget(self._saved_note)
         layout.addStretch(1)
         self.setLayout(layout)
@@ -465,6 +493,11 @@ class AgeInferenceWidget(_qt.QWidget):
         """Both model actions wait while any model load is in flight."""
         self._pick_checkpoint.setEnabled(bool(enabled))
         self._use_default_model.setEnabled(bool(enabled))
+
+    def _on_models_installed(self) -> None:
+        """Some dock's Get models dialog installed models: load the default here if none is loaded."""
+        if self._checkpoint_worker is None and self._predictor is None:
+            self._on_use_default_model()
 
     def _on_use_default_model(self) -> None:
         """Return to the canonical artifact after an alternative checkpoint."""
@@ -495,11 +528,13 @@ class AgeInferenceWidget(_qt.QWidget):
         example = resolve_age_example()
         self._populate_clip_selector()
         if not example.available:
-            self._controls.set_status(f"AGE example unavailable: {example.reason}")
+            # No example data is the normal state of a fresh install, not an error.
+            self._controls.set_status("Choose a movie with Browse...")
+            self._controls._status.setToolTip(f"No example movie is installed: {example.reason}")
             self._refresh_gate()
             return
         try:
-            self._set_input(Path(example.path))
+            self._set_input(Path(example.path), time_axis_known=True)
         except (OSError, ValueError) as exc:
             self._errors.show_exception(exc)
 
@@ -510,16 +545,19 @@ class AgeInferenceWidget(_qt.QWidget):
         chosen = self._clips[index].path
         self._errors.clear()
         try:
-            self._set_input(Path(chosen))
+            self._set_input(Path(chosen), time_axis_known=True)
         except (OSError, ValueError) as exc:
             self._errors.show_exception(exc)
 
     def _load_default_checkpoint(self) -> None:
-        self._start_artifact_load()
+        # The model loads on the device, so it waits for the check of the card
+        # (a few seconds, once per napari session, off the interface thread).
+        self._device.when_known(self._start_artifact_load)
+        self._refresh_gate()
 
     # --------------------------------------------------------------- input
 
-    def _set_input(self, path: Path) -> None:
+    def _set_input(self, path: Path, *, time_axis_known: bool = False) -> None:
         channels = load_movie_channels(path)
         array = channels.membrane
         self._detected_axes = channels.membrane_axes
@@ -565,7 +603,7 @@ class AgeInferenceWidget(_qt.QWidget):
         # custom range typed for the previous movie.
         self._reset_frame_range(verdict)
         self._axis_assertion.setVisible(verdict.requires_axis_assertion)
-        self._axis_assertion.setChecked(True)
+        self._axis_assertion.setChecked(time_axis_known or not verdict.requires_axis_assertion)
         self._input_layer_names = set(
             add_movie_channel_layers(
                 self._add_image_layer,
@@ -719,6 +757,10 @@ class AgeInferenceWidget(_qt.QWidget):
             training_relation_for("age", matched, self._splits, metric=self._metric)
         )
 
+    def _on_change_output(self) -> None:
+        if _qt.change_results_folder(self, self._errors):
+            self._update_output_label()
+
     def _update_output_label(self) -> None:
         if self._input_path is None:
             self._output_label.setText("Automatic output: waiting for a movie.")
@@ -768,6 +810,7 @@ class AgeInferenceWidget(_qt.QWidget):
         if self._checkpoint_worker is not None:
             self._controls.set_status("A model is already loading.")
             return
+        self._get_models.hide()
         self._checkpoint_load_id += 1
         load_id = self._checkpoint_load_id
         self._run_id += 1
@@ -786,9 +829,11 @@ class AgeInferenceWidget(_qt.QWidget):
         self._checkpoint_label.setToolTip(
             f"To install a missing model, {MODEL_INSTALL_INSTRUCTION}."
         )
+        self._loaded_device = self._device.load_device()
+        self._reload_model = self._start_artifact_load
         worker = as_thread_worker(load_age_artifact_for_plugin)(
             artifact=AGE_DEFAULT_ALIAS,
-            device=self._device.currentText(),
+            device=self._loaded_device,
         )
         self._checkpoint_worker = worker
         worker.returned.connect(
@@ -835,9 +880,13 @@ class AgeInferenceWidget(_qt.QWidget):
         choice = "Recommended demo model" if automatic else "Alternative model"
         self._checkpoint_label.setText(f"<b>{choice}:</b> loading {default.path.name}...")
         self._checkpoint_label.setToolTip(str(default.path))
+        self._loaded_device = self._device.load_device()
+        self._reload_model = lambda: self._start_checkpoint_load(
+            default, trust, automatic=automatic, allow_provisional=allow_provisional
+        )
         worker = as_thread_worker(load_age_checkpoint_for_plugin)(
             path=default.path,
-            device=self._device.currentText(),
+            device=self._loaded_device,
             expected_sha256=default.expected_sha256,
             allow_provisional=allow_provisional,
         )
@@ -978,9 +1027,9 @@ class AgeInferenceWidget(_qt.QWidget):
             return
         self._checkpoint_label.setText(
             f"<b>Model unavailable:</b> {AGE_DEFAULT_ALIAS} is not installed. To install it, "
-            f"{MODEL_INSTALL_INSTRUCTION_HTML}, then use the default model under Advanced "
-            "configuration."
+            f"{MODEL_INSTALL_INSTRUCTION_HTML}."
         )
+        self._get_models.show()
         self._checkpoint_label.setToolTip(MODEL_INSTALL_INSTRUCTION)
         self._errors.show_message(f"{exc}\n\n{MODEL_INSTALL_STEPS}")
         self._controls.set_status(
@@ -1006,10 +1055,41 @@ class AgeInferenceWidget(_qt.QWidget):
                 if automatic
                 else f"Model loaded: {source}. Ready for inference."
             )
+        run_now, self._run_after_load = self._run_after_load, False
+        if run_now and self._predictor is not None:
+            self._on_run()  # the CPU retry that waited for this reload
 
     # ---------------------------------------------------------------- gate
 
+    def _refresh_device_lock(self) -> None:
+        """The device is read once per run and per load, so it cannot change under either."""
+        self._device.setEnabled(self._worker is None and self._checkpoint_worker is None)
+
+    def _on_device_resolved(self) -> None:
+        """Another device was chosen, or the check of the card ended: the model follows the device."""
+        self._refresh_gate()
+        choice = self._device.choice_if_known()
+        if choice is None or choice.device is None:
+            return
+        if (
+            self._predictor is not None
+            and self._loaded_device is not None
+            and choice.device != self._loaded_device
+            and self._checkpoint_worker is None
+            and self._worker is None
+            and self._reload_model is not None
+        ):
+            self._reload_model()
+
+    def _on_cpu_retry(self) -> None:
+        """The device is now the CPU and the model reloads there: run once it is loaded."""
+        if self._checkpoint_worker is not None:
+            self._run_after_load = True
+        else:
+            self._on_run()
+
     def _refresh_gate(self) -> None:
+        self._refresh_device_lock()
         reason = ""
         if self._worker is not None:
             # One loaded model must never run two inferences at once (owner decision D58).
@@ -1026,6 +1106,8 @@ class AgeInferenceWidget(_qt.QWidget):
                 reason = "Confirm that the third axis is time before running."
             elif not self._frame_range().accepted:
                 reason = self._frame_range().reason
+            elif self._device.blocked_reason():
+                reason = self._device.blocked_reason()
             elif self._checkpoint_worker is not None:
                 reason = "Loading the AGE checkpoint in the background..."
             elif self._predictor is None:
@@ -1146,6 +1228,11 @@ class AgeInferenceWidget(_qt.QWidget):
             if not _qt.confirm(self, "Large run", self._memory.message):
                 return
         self._errors.clear()
+        self._device.withdraw_cpu_retry()
+        choice = self._device.choice()
+        if choice.device is None:
+            self._errors.show_message(choice.reason)
+            return
         try:
             metadata = self._build_metadata(selected)
             config = self._operating_config()
@@ -1171,6 +1258,9 @@ class AgeInferenceWidget(_qt.QWidget):
         _qt.set_line(self._summary, None)  # the previous run's summary and save line
         _qt.set_line(self._saved_note, None)
         self._controls.set_running(True)
+        # The model computes where it was loaded; that is the device of this run.
+        self._pending_device = self._loaded_device or choice.device
+        self._device.setEnabled(False)
         # Only the selected frames reach the pipeline, so the window count, the
         # tile-batch total the progress bar shows, and the result arrays all size
         # themselves to the range. No AGE code changes: every window is still a
@@ -1192,7 +1282,7 @@ class AgeInferenceWidget(_qt.QWidget):
             contrast_frames=self._frames,
             seg_load=self._seg_load,
             seg_loader=self._seg_loader,
-            seg_device=str(getattr(self._predictor, "device", self._device.currentText())),
+            seg_device=str(getattr(self._predictor, "device", self._pending_device)),
         )
         self._worker = worker
         worker.yielded.connect(self._on_progress)
@@ -1270,11 +1360,14 @@ class AgeInferenceWidget(_qt.QWidget):
     def _on_errored(self, exc: BaseException) -> None:
         from branch.age.inference import AgeInferenceCancelled
 
+        exc = worker_error(exc)
         if isinstance(exc, AgeInferenceCancelled) or self._token.cancelled:
             self._on_aborted()
             return
         self._errors.show_exception(exc)
         self._controls.reset("Failed.")
+        if self._pending_device == "cuda":
+            self._device.offer_cpu_retry()
 
     def _on_aborted(self) -> None:
         self._worker = None
@@ -1675,6 +1768,7 @@ class AgeInferenceWidget(_qt.QWidget):
             return
         prefix = "Analysis and image output automatically saved" if automatic else "Saved"
         _qt.set_line(self._saved_note, f"{prefix} to {written}")
+        self._open_results.set_folder(written)
 
     def _on_save_error(self, exc: BaseException, run_id: int, automatic: bool) -> None:
         self._errors.show_exception(exc)

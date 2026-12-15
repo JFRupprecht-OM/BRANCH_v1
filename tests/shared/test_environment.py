@@ -121,6 +121,38 @@ class ProjectEnvironmentTests(unittest.TestCase):
             with self.subTest(package=name):
                 self.assertEqual(metadata.version(name), version)
 
+    def test_the_imported_code_is_this_checkout(self) -> None:
+        """An environment whose install points at another clone must not pass for this one.
+
+        The other tests of this class read files beside the test and package
+        metadata, so they pass from any clone; this one ties the two together.
+        """
+        import branch
+        from branch.locations import checkout_root
+
+        self.assertEqual(Path(branch.__file__).resolve().parents[2], REPOSITORY_ROOT)
+        self.assertEqual(checkout_root(), REPOSITORY_ROOT)
+
+    def test_the_install_record_matches_the_project_version(self) -> None:
+        import re
+        from importlib import metadata
+
+        import branch
+
+        text = (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        declared = re.search(r'(?m)^version = "([^"]+)"', text).group(1)
+        self.assertEqual(branch.__version__, declared)
+        try:
+            recorded = metadata.version("branch-method")
+        except metadata.PackageNotFoundError:
+            self.skipTest("branch-method has no install record here (the code runs from the source tree)")
+        if recorded != declared:
+            self.skipTest(
+                f"stale install record: this environment records branch-method {recorded}, "
+                f"pyproject.toml says {declared}; `pip check` cannot vouch for the pins until it is "
+                "refreshed with `python -m pip install -e . --no-deps`"
+            )
+
     def test_safetensors_dependency_is_synchronized(self) -> None:
         requirement = "safetensors==0.8.0"
         pyproject_text = (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")

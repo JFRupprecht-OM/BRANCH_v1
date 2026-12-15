@@ -69,20 +69,27 @@ when both exact artifacts are present in the verified local cache; the widget
 never downloads during startup and never falls back to a legacy checkpoint. If
 either cache entry is missing or corrupt, the widget names the missing aliases
 and how to install them: the four models come as one ZIP of the Zenodo record
-(DOI 10.5281/zenodo.23762033), downloaded and installed with two commands, the
-same as in the project README:
+(DOI 10.5281/zenodo.23762033, `zenodo_branch_models_20261029_838a9345.zip`).
+A **Get models...** button appears above the run controls; it opens a dialog
+that states what will be downloaded, its licence, its size, the folder and
+the free space there, and starts nothing before a button is pressed. The
+dialog downloads the ZIP (an interrupted download is kept and resumed),
+checks it against its published checksums, installs the four models through
+the same verified importer as the command line, and every open dock then
+loads them without a restart. **Import a ZIP...** in the same dialog installs
+a copy that is already on the computer. The same from a terminal, as in the
+project README:
 
 ```powershell
-curl.exe -L --fail -o zenodo_branch_models_20261029_838a9345.zip "https://zenodo.org/records/23762033/files/zenodo_branch_models_20261029_838a9345.zip?download=1"
-python -m branch.models import-snapshot zenodo_branch_models_20261029_838a9345.zip
+python -m branch.models download-snapshot
 ```
 
-The **Model** line links to the ZIP and shows the second command; the error
-panel shows both, one per line, to copy. Every dock shows this one route
+The **Model** line names the button and links to the record; the error panel
+also shows the command. Every dock shows this one route
 (`MODEL_INSTALL_INSTRUCTION` in `_worker.py`) for any missing canonical model.
 The `python -m branch.models fetch <artifact id>` commands that the release
-records cite are no longer shown: the registry intentionally has no URL, so
-`fetch` stops before any download and names `import-snapshot` itself.
+records cite are not shown: the registry intentionally has no URL, so
+`fetch` stops before any download.
 
 BUD selects canonical alias `bud-default`, verifies the content-addressed
 safetensors artifact and release-record hashes, then strict-loads the fixed
@@ -196,9 +203,9 @@ ten and starts on the CIV06 acquisition. One `list_plugin_clips` builds the
 three single-module lists; TOT reuses AGE's.
 
 The model is not a step. The canonical artifact loads itself from the verified
-cache and the **Model** line names it (or, when it is missing, links to the
-models ZIP of the Zenodo record and shows the `import-snapshot` command that
-installs it; see [Startup defaults](#startup-defaults)). Everything about
+cache and the **Model** line names it (or, when it is missing, names the
+**Get models...** button that installs it; see
+[Startup defaults](#startup-defaults)). Everything about
 choosing or inspecting a model lives under
 **Advanced configuration**: SEG's one **Retry canonical models** action (it has
 no alternative model); BUD's and AGE's **Choose alternative … model…** picker
@@ -597,10 +604,33 @@ groups that selected the BUD checkpoint and threshold. See
 
 ## SEG + TRACK limitation
 
-TRACK currently exposes topology and trajectories in the viewer. It does not
-write a TRACK result directory or compute calibrated length/time series, because
-`pixels_per_um`, `frame_interval_s`, and `min_time_points` have no safe defaults.
+TRACK exposes topology and trajectories in the viewer, and the dock saves
+`tip_trajectories.npz` and `basis_trajectories.npz` in the subfolder `track` of
+the run, in pixels and frames, with a manifest that says so. It does not
+compute calibrated length/time series, because
+`pixels_per_um`, `frame_interval_s`, and `min_time_points` have no safe defaults:
+those come from the TRACK command line.
 SEG automatic and manual saving remain unchanged.
+
+## Inference device
+
+Every dock has the same choice under **Advanced configuration**: Automatic
+(the default), CPU, and GPU when PyTorch sees an NVIDIA card.
+`torch.cuda.is_available()` only decides whether GPU is offered. The card is
+checked with a real computation (a tensor operation and a convolution), once
+per napari session and on its own thread; the models wait for it. Automatic
+uses the card only when the check passes and the installed PyTorch build is in
+the table of measured builds (`MEASURED_BUILDS` in `_device.py`); otherwise
+the processor. The sentence under the choice says which device is used and
+why; it comes up in the default view, in orange, only when it is a warning,
+and in red when a forced GPU cannot compute, which blocks Run. BUD, AGE and
+TOT reload their models when the device changes; the device is read once when
+a run starts and the choice is locked during a run or a model load. After a
+run that failed on the card, **Run again on the CPU** sets the device to CPU
+and starts the same run again; it is not offered when the failure is in
+TRACK. **Copy diagnostics** puts versions, card, driver, the result of the
+check and the device used on the clipboard, with the home folder replaced by
+`~`; nothing is sent. No precision setting is changed by the plugin.
 
 ## BRANCH.TOT — Overall dynamics
 

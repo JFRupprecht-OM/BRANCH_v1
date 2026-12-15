@@ -17,7 +17,7 @@ from typing import Any, Dict, Mapping, Optional, Sequence, Union
 import numpy as np
 import torch
 
-from branch.shared.paths import repository_root, resolve_dataset, resolve_output
+from branch.shared.paths import require_checkout, resolve_dataset, resolve_output
 from .checkpoints import load_age_checkpoint, sha256_file
 from .config import AgeConfig, load_config
 from .data import (
@@ -53,7 +53,7 @@ def _atomic_json(path: Path, payload: Mapping[str, Any]) -> Path:
 
 
 def _git_revision() -> Dict[str, Any]:
-    root = repository_root()
+    root = require_checkout("The AGE campaign")
     def run(*args: str) -> Optional[str]:
         completed = subprocess.run(
             ["git", *args], cwd=str(root), text=True, capture_output=True, check=False
@@ -289,7 +289,7 @@ def run_seven_hour_campaign(
     base = load_config(
         Path(config_path).expanduser().resolve()
         if config_path is not None
-        else repository_root() / "config" / "age" / "training_v1.json"
+        else require_checkout("The AGE campaign") / "config" / "age" / "training_v1.json"
     )
     manifest_path = output / "inputs" / "dataset_manifest.json"
     if manifest_path.is_file():

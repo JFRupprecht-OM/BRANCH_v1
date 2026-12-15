@@ -1,0 +1,250 @@
+"""Which device a dock runs on, and why. No Qt here.
+
+``torch.cuda.is_available()`` says that a driver answers, not that this PyTorch
+build can compute on this card: on a card the build has no code for it is true
+and the first real operation fails. So the docks ask this module, which
+
+* **probes** the card with a real computation (a tensor operation and a
+  convolution, synchronized), once per process;
+* knows the PyTorch builds BRANCH was **measured** with;
+* resolves the person's choice (``auto``, ``cpu`` or ``cuda``) into the device
+  that will be used and a sentence that explains it;
+* writes a **diagnostics** text that can be pasted into a message.
+
+Rule for ``auto`` (owner decision, 2026-12-14): the GPU when the card passes the
+probe *and* the build is a measured one; otherwise the CPU, with the reason.
+An explicit ``cuda`` is honoured whenever the probe passes, and refused in
+words when it does not. Nothing here installs anything or changes a precision
+setting.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import platform
+import sys
+import time
+from pathlib import Path
+from typing import Any, Dict, Optional, Tuple
+
+AUTO, CPU, CUDA = "auto", "cpu", "cuda"
+CHOICES = (AUTO, CPU, CUDA)
+
+
+@dataclass(frozen=True)
+class MeasuredBuild:
+    """A PyTorch build whose BRANCH outputs were compared with the reference."""
+
+    torch: str
+    cuda: Optional[str]
+    source: str
+    measured_on: str
+
+
+#: Versioned with the code. A build is added here only after its outputs were
+#: compared with the reference (docs/BRANCH_REFERENCE.md).
+MEASURED_BUILDS: Tuple[MeasuredBuild, ...] = (
+    MeasuredBuild("2.5.1+cu121", "12.1", "PyPI wheel, the reference build",
+                  "Quadro RTX 5000 (Windows)"),
+    MeasuredBuild("2.14.1+cu130", "13.0", "PyPI wheel",
+                  "Quadro RTX 5000 (Windows), RTX PRO 6000 Blackwell (Linux)"),
+    MeasuredBuild("2.13.0", "13.0", "conda-forge",
+                  "Quadro RTX 5000 (Windows), RTX PRO 6000 Blackwell (Linux)"),
+)
+
+
+@dataclass(frozen=True)
+class DeviceProbe:
+    """The outcome of really computing on the card."""
+
+    available: bool          # a driver answers
+    usable: bool             # the computation returned the right value
+    reason: str              # in words, when not usable
+    name: str = ""
+    capability: Tuple[int, ...] = ()
+    seconds: float = 0.0
+
+
+@dataclass(frozen=True)
+class DeviceChoice:
+    """What a dock should use, for a given request."""
+
+    requested: str
+    device: Optional[str]    # "cpu", "cuda", or None when an explicit request cannot be met
+    reason: str
+    measured: bool
+    alert: bool              # worth showing in the dock's default view
+
+
+def torch_build() -> Tuple[str, Optional[str]]:
+    """``(version, CUDA version of the build)``; the second is ``None`` for a CPU build."""
+    import torch
+
+    return str(torch.__version__), (str(torch.version.cuda) if torch.version.cuda else None)
+
+
+def measured_build(build: Optional[Tuple[str, Optional[str]]] = None) -> Optional[MeasuredBuild]:
+    version, cuda = build if build is not None else torch_build()
+    for candidate in MEASURED_BUILDS:
+        if candidate.torch == version and candidate.cuda == cuda:
+            return candidate
+    return None
+
+
+def probe_cuda(torch_module: Any = None) -> DeviceProbe:
+    """Compute on the first CUDA device and say whether the result is right. Never raises."""
+    started = time.time()
+    name, capability = "", ()
+    try:
+        torch = torch_module
+        if torch is None:
+            import torch  # type: ignore[no-redef]
+        if not torch.cuda.is_available():
+            return DeviceProbe(False, False, "this PyTorch sees no NVIDIA card", seconds=time.time() - started)
+        name = str(torch.cuda.get_device_name(0))
+        capability = tuple(int(part) for part in torch.cuda.get_device_capability(0))
+        value = float((torch.zeros(1, device="cuda") + 1).item())
+        image = torch.ones(1, 1, 8, 8, device="cuda")
+        kernel = torch.ones(1, 1, 3, 3, device="cuda")
+        total = float(torch.nn.functional.conv2d(image, kernel).sum().item())
+        torch.cuda.synchronize()
+        if value != 1.0 or total != 324.0:  # 36 output pixels, each the sum of nine ones
+            return DeviceProbe(True, False, f"{name} returned a wrong value in a test computation",
+                               name, capability, time.time() - started)
+        return DeviceProbe(True, True, "", name, capability, time.time() - started)
+    except Exception as exc:  # the card, the driver or the build: reported, never raised
+        detail = f"{type(exc).__name__}: {exc}".splitlines()[0][:200]
+        return DeviceProbe(True, False, f"this PyTorch build cannot compute on the card ({detail})",
+                           name, capability, time.time() - started)
+
+
+_PROBE: Optional[DeviceProbe] = None
+
+
+def cached_probe(refresh: bool = False) -> DeviceProbe:
+    """The probe of this process: computed once, since the card and the build do not change."""
+    global _PROBE
+    if _PROBE is None or refresh:
+        _PROBE = probe_cuda()
+    return _PROBE
+
+
+def probe_if_known() -> Optional[DeviceProbe]:
+    """The cached probe, or ``None`` while it has not run yet (it takes a second or two)."""
+    return _PROBE
+
+
+def choose_device(
+    requested: str,
+    probe: DeviceProbe,
+    build: Optional[Tuple[str, Optional[str]]] = None,
+) -> DeviceChoice:
+    """Resolve a request into the device to use and the sentence that explains it."""
+    if requested not in CHOICES:
+        raise ValueError(f"device request must be one of {CHOICES}, got {requested!r}")
+    version, cuda = build if build is not None else torch_build()
+    measured = measured_build((version, cuda)) is not None
+    label = f"PyTorch {version}" + (f" (CUDA {cuda})" if cuda else " (CPU build)")
+    if requested == CPU:
+        return DeviceChoice(requested, CPU, "CPU, as chosen.", measured, False)
+    if requested == CUDA:
+        if not probe.usable:
+            return DeviceChoice(requested, None, f"The GPU cannot be used: {probe.reason}. Choose CPU.", measured, True)
+        if not measured:
+            return DeviceChoice(
+                requested, CUDA,
+                f"GPU ({probe.name}), as chosen. {label} is not a build BRANCH was measured with.",
+                measured, True,
+            )
+        return DeviceChoice(requested, CUDA, f"GPU ({probe.name}), as chosen.", measured, False)
+    # automatic
+    if not probe.available:
+        return DeviceChoice(requested, CPU, "CPU: this PyTorch sees no NVIDIA card.", measured, False)
+    if not probe.usable:
+        return DeviceChoice(requested, CPU, f"CPU: {probe.reason}.", measured, True)
+    if not measured:
+        return DeviceChoice(
+            requested, CPU,
+            f"CPU: the card ({probe.name}) computes, but {label} is not a build BRANCH was measured with. "
+            "Choose GPU to use it anyway.",
+            measured, True,
+        )
+    return DeviceChoice(requested, CUDA, f"GPU ({probe.name}).", measured, False)
+
+
+def _driver_version() -> str:
+    import subprocess
+
+    try:
+        done = subprocess.run(
+            ["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"],
+            capture_output=True, text=True, timeout=10,
+        )
+        return done.stdout.strip().splitlines()[0] if done.returncode == 0 and done.stdout.strip() else "unknown"
+    except Exception:
+        return "unknown"
+
+
+def _version(name: str) -> str:
+    from importlib import metadata
+
+    try:
+        return metadata.version(name)
+    except metadata.PackageNotFoundError:
+        return "not installed"
+
+
+def diagnostics(choice: Optional[DeviceChoice] = None, probe: Optional[DeviceProbe] = None) -> str:
+    """A text for a message to the maintainers: versions, card, device used and why. No personal path."""
+    lines: Dict[str, str] = {
+        "System": f"{platform.system()} {platform.release()}, {platform.machine()}",
+        "Python": sys.version.split()[0],
+        "BRANCH": _version("branch-method"),
+        "napari": _version("napari"),
+    }
+    try:
+        import qtpy
+
+        lines["Qt"] = f"{qtpy.API_NAME} {qtpy.PYQT_VERSION or qtpy.PYSIDE_VERSION}, Qt {qtpy.QT_VERSION}"
+    except Exception:
+        lines["Qt"] = "not available"
+    try:
+        import torch
+        import torchvision
+
+        version, cuda = torch_build()
+        lines["PyTorch"] = f"{version}, torchvision {torchvision.__version__}"
+        lines["CUDA of the build"] = cuda or "none (CPU build)"
+        lines["cuDNN"] = str(torch.backends.cudnn.version()) if cuda else "none"
+        build = measured_build((version, cuda))
+        lines["Measured build"] = f"yes ({build.source}; {build.measured_on})" if build else "no"
+        lines["Reduced precision (TF32)"] = (
+            f"convolutions {'allowed' if torch.backends.cudnn.allow_tf32 else 'off'}, "
+            f"matrix products {'allowed' if torch.backends.cuda.matmul.allow_tf32 else 'off'} "
+            "(PyTorch's own settings; BRANCH does not change them)"
+        )
+    except Exception as exc:
+        lines["PyTorch"] = f"import failed: {type(exc).__name__}"
+    probe = probe if probe is not None else probe_if_known()
+    if probe is None:
+        lines["GPU"] = "not checked yet"
+    elif not probe.available:
+        lines["GPU"] = "none seen by PyTorch"
+    else:
+        capability = ".".join(str(part) for part in probe.capability) or "unknown"
+        lines["GPU"] = f"{probe.name or 'unnamed'}, compute capability {capability}, driver {_driver_version()}"
+        lines["GPU check"] = "computes" if probe.usable else f"failed: {probe.reason}"
+    if choice is not None:
+        lines["Device asked"] = choice.requested
+        lines["Device used"] = choice.device or "none"
+        lines["Why"] = choice.reason
+    text = "\n".join(f"{key}: {value}" for key, value in lines.items())
+    home = str(Path.home())
+    return text.replace(home, "~").replace(home.replace("\\", "/"), "~")
+
+
+__all__ = [
+    "AUTO", "CHOICES", "CPU", "CUDA", "DeviceChoice", "DeviceProbe", "MEASURED_BUILDS", "MeasuredBuild",
+    "cached_probe", "choose_device", "diagnostics", "measured_build", "probe_cuda", "probe_if_known",
+    "torch_build",
+]
