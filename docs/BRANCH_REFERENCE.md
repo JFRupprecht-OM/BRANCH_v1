@@ -133,6 +133,11 @@ and resolved by `branch.shared.paths`. The supported resolution order is:
 | Registered model cache | Explicit `--model-root`, then `VALIDATION_MODEL_ROOT`, then `VALIDATION_DATA_ROOT/models`, then repository-local `data/models/` |
 | Normal outputs | Explicit output flags, then `VALIDATION_OUTPUT_ROOT`, then repository-local `data/outputs/` |
 
+An installation without a checkout (`branch-method` installed with pip) has
+no repository-local `data/`. Its default data root is the folder `BRANCH` of
+the home folder: models in `BRANCH/models`, results in `BRANCH/outputs`. The
+flags and variables of the table take precedence there too.
+
 Normal resolved outputs belong below
 `data/outputs/<workflow>/<dataset-key>/` or the configured equivalent, never in
 an input dataset. These PowerShell assignments affect only the current shell

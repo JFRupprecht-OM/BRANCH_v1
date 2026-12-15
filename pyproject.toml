@@ -41,8 +41,8 @@ dependencies = [
     # stops an untested later release (owner decision D3, 2026-12-14).
     # torchvision stops at 0.29.1, the newest version BRANCH was run with: left
     # at <0.30, a plain pip install of 2026-12-14 selected 0.29.2 (owner's
-    # delegated decision of that day). It also keeps torch at 2.14.1, which
-    # torchvision 0.29.1 requires exactly.
+    # delegated decision of that day). torch itself stops at 2.14.x on Python
+    # 3.10 whatever the bound says: 2.15 requires Python 3.11.
     "torch>=2.5.1,<2.15",
     "torchvision>=0.20.1,<=0.29.1",
     "safetensors==0.8.0",

@@ -157,7 +157,8 @@ class PackageIndexPageTests(unittest.TestCase):
         self.assertEqual(line, CARD_INSTALL_LINE, "the page and the dock give one and the same line")
         index = re.search(r"/whl/(cu\d+)$", line).group(1)
         # That line names no PyTorch version: the package's own bounds select it. torchvision stops at
-        # 0.29.1, which requires torch 2.14.1 exactly, so pip takes that pair from PyTorch's site.
+        # 0.29.1 and, on Python 3.10, torch at 2.14.1 (2.15 requires Python 3.11); of the two builds of
+        # that version, pip prefers the one of PyTorch's site, whose version carries the +cu130 label.
         pyproject = (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")
         self.assertIn('"torchvision>=0.20.1,<=0.29.1"', pyproject)
         self.assertIn('"torch>=2.5.1,<2.15"', pyproject)

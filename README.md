@@ -31,6 +31,8 @@ under [API](#api).
 ## Table of Contents
 
 - [Install](#install)
+  - [Install with pip](#install-with-pip)
+  - [Reference installation](#reference-installation)
   - [Verify the installation](#verify-the-installation)
   - [Updating an existing installation](#updating-an-existing-installation)
   - [Dependencies](#dependencies)
@@ -51,6 +53,56 @@ under [API](#api).
 - [License](#license)
 
 ## Install
+
+BRANCH installs in two ways:
+
+- [with pip](#install-with-pip), in a few minutes, to analyse your own movies
+  in napari;
+- [from a checkout](#reference-installation) of this repository, the
+  reference installation: the published results were produced with it, and
+  the rest of this page is written for it (example movies, command-line
+  examples, tutorials, tests).
+
+### Install with pip
+
+BRANCH is on [PyPI](https://pypi.org/project/branch-method/) under the name
+`branch-method`. It needs Python 3.10 and a current `pip`. With a
+[Conda installation](https://docs.conda.io/projects/conda/en/stable/user-guide/install/index.html),
+on a computer with an NVIDIA graphics card, Windows or Linux:
+
+```powershell
+conda create --yes --name branch-env python=3.10
+conda activate branch-env
+python -m pip install --upgrade pip
+python -m pip install "branch-method[napari]" --extra-index-url https://download.pytorch.org/whl/cu130
+```
+
+The end of the last line makes `pip` also look on PyTorch's own site, the
+only place that holds the Windows build of PyTorch for NVIDIA cards. The card
+needs an NVIDIA driver of the 580 series or later. Tested on Windows 11 with a
+Quadro RTX 5000 and on Linux with an RTX PRO 6000 Blackwell.
+
+Without an NVIDIA card, the last line is shorter, and BRANCH computes on the
+processor, more slowly:
+
+```powershell
+python -m pip install "branch-method[napari]"
+```
+
+On Windows the installation takes 4 GB of disk space with the build for a
+card and 1.6 GB without it. On Linux it takes 6.4 GB with either line: both
+install the build for cards there. The pretrained models take 2.4 GB more,
+and twice that while they are being installed.
+
+Then type `napari`. In its `Plugins` menu, open a BRANCH widget, press
+**Get models...**, open your movie with **Browse…** and press **Run**;
+[First run in napari](#first-run-in-napari) describes the four widgets.
+Models and results are kept in the folder `BRANCH` of your home folder. In
+every new terminal, type `conda activate branch-env` first.
+
+A conda-forge package is planned.
+
+### Reference installation
 
 You need [Git](https://git-scm.com/downloads), a
 [Conda installation](https://docs.conda.io/projects/conda/en/stable/user-guide/install/index.html)
