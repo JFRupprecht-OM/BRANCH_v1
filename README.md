@@ -55,8 +55,9 @@ under [API](#api).
 You need [Git](https://git-scm.com/downloads), a
 [Conda installation](https://docs.conda.io/projects/conda/en/stable/user-guide/install/index.html)
 (Anaconda, Miniconda or [Miniforge](https://github.com/conda-forge/miniforge))
-and about 6 GB of free disk space. If the `branch` environment already exists,
-see [Updating an existing installation](#updating-an-existing-installation).
+and about 6 GB of free disk space (8 GB on Linux with the Blackwell build).
+If the `branch` environment already exists, see
+[Updating an existing installation](#updating-an-existing-installation).
 
 <a id="pytorch-build-and-graphics-card"></a>An NVIDIA graphics card is
 strongly recommended for SEG, BUD and AGE; `nvidia-smi` names yours and its
@@ -68,10 +69,11 @@ its fifth line in three cases:
   cannot drive: use the Blackwell replacement below. It needs an NVIDIA
   driver of the 580 series or later.
 - **No NVIDIA card**: leave the line out; BRANCH computes on the processor.
-- **Linux, card up to the RTX 40 series**: leave the line out (untested).
-  `environment.yml` already installs a CUDA 12.4 build of PyTorch 2.5.1
-  there, not compared with the reference, and `--no-deps` would skip the CUDA
-  libraries of the reference build.
+- **Linux, card up to the RTX 40 series**: leave the line out; no such card
+  was tested under Linux. `environment.yml` already installs a CUDA 12.4
+  build of PyTorch 2.5.1 there, not compared with the reference. The
+  reference line installs over it but leaves five mismatched CUDA libraries,
+  which `python -m pip check` reports.
 
 Paste the block into **Anaconda PowerShell Prompt** on Windows 11, where
 these commands were tested, or into a Linux terminal in which Conda works. A
@@ -99,16 +101,18 @@ The block downloads the code into the folder `BRANCH\BRANCH_v1`, the
 **checkout**, creates the Conda environment `branch` (Python 3.10, BRANCH,
 napari) and registers the Jupyter kernel of the [Tutorials](#tutorials):
 about twelve minutes on the reference computer, then a PyTorch download of 2
-to 2.5 GB. In every new terminal, type `conda activate branch` first;
+to 2.5 GB on Windows. In every new terminal, type `conda activate branch` first;
 [Usage](#usage) then gets the models and data.
 
 Every packaged result was produced with the reference build. On the Quadro
-RTX 5000 and on an RTX PRO 6000 Blackwell, the Blackwell build gave identical
-segmentation masks, skeletons and TRACK tables, and SEG, BUD and AGE outputs
-close to the reference ones but not bitwise equal. The comparison on the
-Blackwell card set `NVIDIA_TF32_OVERRIDE` to `0`, which disables a
+RTX 5000, the Blackwell build gave identical segmentation masks, skeletons
+and TRACK tables, and SEG, BUD and AGE outputs close to the reference ones
+but not bitwise equal. On an RTX PRO 6000 Blackwell it gave the same
+agreement with `NVIDIA_TF32_OVERRIDE` set to `0`, which disables a
 reduced-precision mode that PyTorch uses by default from the RTX 30 series
-on; with the mode on, nothing was measured. The
+on. With that default mode, which BRANCH leaves on, the segmentation mask
+differed in 30 pixels of 15.4 million and the skeleton in 50, AGE differed
+by 0.012 frame on average, and the TRACK tables stayed identical. The
 [reference](docs/BRANCH_REFERENCE.md#pytorch-build-and-graphics-card) gives
 the numbers, their conditions and what to do with any other card.
 

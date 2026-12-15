@@ -94,6 +94,7 @@ examples of the [CLI](../README.md#cli) section: SEG, BUD and AGE with `--device
 | --- | --- | --- | --- |
 | Quadro RTX 5000 (Windows) | within 4e-7 | about 3e-6 frame on average, 1e-4 frame at most | identical |
 | RTX PRO 6000 Blackwell (Linux), with `NVIDIA_TF32_OVERRIDE=0` | within 4e-6 | within 2e-5 frame on average | identical |
+| RTX PRO 6000 Blackwell (Linux), PyTorch's default precision | within 1.7e-3 for SEG and 1.0e-3 for BUD | 0.012 frame on average, within 0.108 frame for 99% of the pixels | the mask differs in 30 pixels of 15,395,424 and the skeleton in 50; TRACK tables identical |
 
 The outputs are close to the reference ones but not bitwise equal. On the
 Quadro RTX 5000 the test suite gave the same result with both builds.
@@ -103,9 +104,11 @@ computes convolutions in a reduced-precision mode by default; BRANCH does not
 change that setting. The Blackwell comparison above was run with the
 environment variable `NVIDIA_TF32_OVERRIDE` set to `0` before starting Python
 (`$env:NVIDIA_TF32_OVERRIDE = '0'` in PowerShell), which is NVIDIA's switch to
-disable the mode. Neither the effect of the mode on BRANCH outputs nor that of
-the switch has been measured, with either build. The Quadro RTX 5000 has no
-such mode.
+disable the mode. The last row of the table gives the effect of the mode on
+that card, measured on 14 December 2026 with the newer build. Differences of
+that size are accepted, and neither the command line nor the napari widgets
+set the switch: set it yourself to obtain the agreement of the row above.
+RTX 30 and 40 cards were not tested. The Quadro RTX 5000 has no such mode.
 
 For any other case, pick a build with the official
 [PyTorch Start Locally selector](https://pytorch.org/get-started/locally/);
