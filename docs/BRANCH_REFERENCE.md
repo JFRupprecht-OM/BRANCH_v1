@@ -135,8 +135,10 @@ and resolved by `branch.shared.paths`. The supported resolution order is:
 
 An installation without a checkout (`branch-method` installed with pip) has
 no repository-local `data/`. Its default data root is the folder `BRANCH` of
-the home folder: models in `BRANCH/models`, results in `BRANCH/outputs`. The
-flags and variables of the table take precedence there too.
+the home folder: models in `BRANCH/models`, results in `BRANCH/outputs`, and
+the content of the `data` folder of each data ZIP directly in `BRANCH`, for
+example `BRANCH/transfer_13144390_files_f3836b6e`. The flags and variables of
+the table take precedence there too.
 
 Normal resolved outputs belong below
 `data/outputs/<workflow>/<dataset-key>/` or the configured equivalent, never in

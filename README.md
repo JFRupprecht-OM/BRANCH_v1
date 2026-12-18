@@ -246,9 +246,10 @@ This section takes a fresh installation to a first result. It gets the
 pretrained models and an example movie, runs BRANCH on that movie in napari and
 from the command line, and then says what changes for your own movie.
 
-Type every command in a terminal in which the `branch` environment is active
-(`conda activate branch`, see [Install](#install)), from the folder
-`BRANCH\BRANCH_v1`.
+Type every command in a terminal in which the BRANCH environment is active:
+`conda activate branch`, or `conda activate branch-env` after an
+[installation from PyPI](#install-with-pip). The download block below works
+from any folder; type the other commands from the folder `BRANCH\BRANCH_v1`.
 
 <details open>
 <summary><h3><a id="get-the-pretrained-models"></a><a id="get-an-example-movie"></a>Default: download all pretrained models and data</h3></summary>
@@ -259,26 +260,27 @@ movies for SEG, BUD and TRACK, and ten full-length movies for AGE and the
 napari widgets AGE and TOT.
 
 **Space needed: 15.6 GB to download, 35 GB of free disk space.** Once the
-block has finished, the two ZIP files it leaves in the folder can be deleted:
-21 GB then stay in use.
+block has finished, the two ZIP files it leaves in the data folder can be
+deleted: 21 GB then stay in use.
 
-Paste the block in PowerShell, on Windows 10 or 11:
+Paste the block in PowerShell, on Windows 10 or 11, from any folder:
 
 ```powershell
 python -m branch.models download-snapshot --remove-archive
-curl.exe -L --fail -C - -o zenodo_branch_data_bud_20261029_5c422c3a.zip "https://zenodo.org/records/23762033/files/zenodo_branch_data_bud_20261029_5c422c3a.zip?download=1"
-curl.exe -L --fail -C - -o zenodo_branch_data_age_real_20261029_92fe688f.zip "https://zenodo.org/records/23762033/files/zenodo_branch_data_age_real_20261029_92fe688f.zip?download=1"
-tar -xf zenodo_branch_data_bud_20261029_5c422c3a.zip -C data --strip-components 2 "zenodo_branch_data_bud_20261029/data"
-tar -xf zenodo_branch_data_age_real_20261029_92fe688f.zip -C data --strip-components 2 "zenodo_branch_data_age_real_20261029/data"
-Test-Path "data\transfer_13144390_files_f3836b6e\new_branches_v2_validation\new_branches_v2\MAX_24-03-02--ppkIII_ddaC_e3_A4_1min_10h_t1_158\movie.tif"
-Test-Path "data\transfer_13144390_files_f3836b6e\clean_movies_1_min_age_article"
+$d = python -c "import json; from branch.locations import default_data_root as r; print(json.dumps(str(r())))" | ConvertFrom-Json; if ($d) { $z = "zenodo_branch_data_bud_20261029"; $f = "$d\${z}_5c422c3a.zip"; if ((Get-Item -LiteralPath $f -ErrorAction SilentlyContinue).Length -ne 884488642) { curl.exe -L --fail --create-dirs -C - -o $f "https://zenodo.org/records/23762033/files/${z}_5c422c3a.zip?download=1" }; if ((Get-FileHash -LiteralPath $f -Algorithm MD5 -ErrorAction SilentlyContinue).Hash -eq "6a1e3abc41615a11eaf76c5eb2a9d707") { & "$env:SystemRoot\System32\tar.exe" -xf $f -C $d --strip-components 2 "$z/data" }; Test-Path -LiteralPath "$d\transfer_13144390_files_f3836b6e\new_branches_v2_validation\new_branches_v2\MAX_24-03-02--ppkIII_ddaC_e3_A4_1min_10h_t1_158\movie.tif" }
+$d = python -c "import json; from branch.locations import default_data_root as r; print(json.dumps(str(r())))" | ConvertFrom-Json; if ($d) { $z = "zenodo_branch_data_age_real_20261029"; $f = "$d\${z}_92fe688f.zip"; if ((Get-Item -LiteralPath $f -ErrorAction SilentlyContinue).Length -ne 12295732358) { curl.exe -L --fail --create-dirs -C - -o $f "https://zenodo.org/records/23762033/files/${z}_92fe688f.zip?download=1" }; if ((Get-FileHash -LiteralPath $f -Algorithm MD5 -ErrorAction SilentlyContinue).Hash -eq "2054b6050e4f2a7a5bf039924042de5d") { & "$env:SystemRoot\System32\tar.exe" -xf $f -C $d --strip-components 2 "$z/data" }; Test-Path -LiteralPath "$d\transfer_13144390_files_f3836b6e\clean_movies_1_min_age_article\clean_movies_1_min_age_article\class_I\23.11.23 221NG overnight 30s Roper_movie-1\movie_dt60s_ij_sift.tif" }
 ```
 
-The first line downloads the models, checks them and installs them in the
-folder `data\models` of the checkout. The next four download the two data
-ZIPs and unpack them into `data`, where BRANCH looks for its example movies.
-The last two each print `True`. If a download stops before the end, paste the
-block again: it resumes where it stopped.
+Each line works by itself, so their order does not matter. Each puts what it
+gets where BRANCH looks for it: the folder `data` of the checkout for the
+reference installation, the folder `BRANCH` of your home folder for an
+installation from PyPI. The first line downloads the models, checks them and
+installs them. The other two each download one data ZIP into that folder,
+check it against its published MD5 code, unpack its data there and print
+`True`. If a download stops before the end, paste its line again: it resumes
+where it stopped, and a ZIP that is already complete is not downloaded again.
+If a line prints `False` although its download ended, the ZIP is damaged:
+delete it from that folder and paste the line again.
 
 On Linux or macOS, or to download only a part of this, open **Advanced
 option**.
@@ -301,7 +303,8 @@ and `age-default` for AGE. TRACK and CUT need no model.
 **Step 1. Download and install the models.** One ZIP file of the
 [Zenodo record](#zenodo-record) holds the four models (2.4 GB). This command
 downloads it, checks it, installs the four models in the folder `data\models`
-of the checkout, then deletes the ZIP:
+of the checkout (`BRANCH\models` of your home folder after an installation
+from PyPI), then deletes the ZIP:
 
 ```powershell
 python -m branch.models download-snapshot --remove-archive
@@ -371,26 +374,30 @@ Zenodo record page, after `md5:`. If the two are the same (upper or lower case
 does not matter), the download is complete; if they differ, download the file
 again. The models need no such check: their command checks its download.
 
-**Step 3. Unzip it, and move its data into the checkout.** The ZIP unpacks to
-one folder, `zenodo_branch_data_bud_20261029`, which holds a folder `data`.
-Move the content of that `data` folder into `BRANCH\BRANCH_v1\data`, where
-BRANCH looks for its example movies. The `data` folders of several ZIPs merge
-there.
+**Step 3. Unzip it, and move its data where BRANCH looks for them.** The ZIP
+unpacks to one folder, `zenodo_branch_data_bud_20261029`, which holds a
+folder `data`. Move the content of that `data` folder into
+`BRANCH\BRANCH_v1\data` for the reference installation, or into the folder
+`BRANCH` of your home folder after an installation from PyPI. The `data`
+folders of several ZIPs merge there.
 
-**Step 4. Check that it worked.**
+**Step 4. Check that it worked.** From `BRANCH\BRANCH_v1`:
 
 ```powershell
 Test-Path "data\transfer_13144390_files_f3836b6e\new_branches_v2_validation\new_branches_v2\MAX_24-03-02--ppkIII_ddaC_e3_A4_1min_10h_t1_158\movie.tif"
 ```
 
-It prints `True`: the example movie is where BRANCH expects it.
+After an installation from PyPI, write `$HOME\BRANCH` in place of `data` at
+the start of the path. It prints `True`: the example movie is where BRANCH
+expects it.
 
 > **Data on another disk?** BRANCH can read its data and models, and write its
 > results, elsewhere than in the checkout, through an option of each command
 > or a variable set in the terminal. The models are then looked for beside the
 > data, unless you say otherwise:
 > [Path configuration](docs/BRANCH_REFERENCE.md#path-configuration) gives the
-> rules.
+> rules. The data lines of the default block do not follow that variable: for
+> data elsewhere, use the steps above.
 
 The other ZIP files of the [Zenodo record](#zenodo-record) (retraining data,
 the TRACK and CUT benchmarks, the supplementary movies) download and check in
